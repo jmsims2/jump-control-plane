@@ -15,6 +15,7 @@ import {
   TurnItemId,
 } from "./baseSchemas.ts";
 import { GUEST_MESSAGE_MAX_LENGTH, GUEST_NAME_MAX_LENGTH } from "./guestShare.ts";
+import { ThreadRecordKey } from "./record.ts";
 
 /** Image and file records reference `ChatAttachment` ids, never bytes. */
 
@@ -30,6 +31,7 @@ export const COMPOSER_CONTEXT_KINDS = [
   "thread",
   "environment",
   "response",
+  "crm-record",
 ] as const;
 export type KnownComposerContextKind = (typeof COMPOSER_CONTEXT_KINDS)[number];
 
@@ -270,6 +272,15 @@ export const ResponseContextRecord = Schema.Struct({
 });
 export type ResponseContextRecord = typeof ResponseContextRecord.Type;
 
+/** A CRM record the message is about: the chip names the customer, the agent gets the record. */
+export const CrmRecordContextRecord = Schema.Struct({
+  ...recordBase,
+  kind: Schema.Literal("crm-record"),
+  ...ThreadRecordKey.fields,
+  title: ContextLabel,
+});
+export type CrmRecordContextRecord = typeof CrmRecordContextRecord.Type;
+
 const isJson = Schema.is(Schema.Json);
 
 /** Excludes known discriminators so malformed known records fail their own schema. */
@@ -302,6 +313,7 @@ export const KnownComposerContextRecord = Schema.Union([
   ThreadContextRecord,
   EnvironmentContextRecord,
   ResponseContextRecord,
+  CrmRecordContextRecord,
 ]);
 export type KnownComposerContextRecord = typeof KnownComposerContextRecord.Type;
 

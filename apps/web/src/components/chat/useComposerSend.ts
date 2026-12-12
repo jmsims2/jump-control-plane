@@ -1,5 +1,4 @@
 import * as Equal from "effect/Equal";
-import { linkPendingRecords } from "~/state/records";
 import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
@@ -1720,7 +1719,6 @@ export function useComposerSend(input: ComposerSendInput) {
             },
           });
         }
-        if (isLocalDraftThread) linkPendingRecords(scopeThreadRef(environmentId, threadIdForSend));
         if (checkoutPullRequestUrl) {
           linkCheckoutPullRequest(
             scopeThreadRef(environmentId, threadIdForSend),

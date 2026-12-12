@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { IsoDateTime, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { IsoDateTime, ProjectId, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 /** Where a business record lives. Only Dynamics 365 (Dataverse) for now. */
 export const RecordSourceKind = Schema.Literals(["dynamics"]);
@@ -93,6 +93,47 @@ export type RecordReadReason = typeof RecordReadReason.Type;
 
 export class RecordReadError extends Schema.TaggedError<RecordReadError>()("RecordReadError", {
   reason: RecordReadReason,
+  detail: TrimmedNonEmptyString,
+}) {
+  override get message(): string {
+    return this.detail;
+  }
+}
+
+/** The sales plays a rep starts on a customer in one click. */
+export const RecordPlayId = Schema.Literals(["prep", "renewal", "seats", "followUp", "logCall"]);
+export type RecordPlayId = typeof RecordPlayId.Type;
+
+/** What the rep asks for: a play, their own question, or the next step a conversation left. */
+export const RecordPlayRequest = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("play"), play: RecordPlayId }),
+  Schema.Struct({
+    type: Schema.Literal("question"),
+    question: TrimmedNonEmptyString.check(Schema.isMaxLength(4_000)),
+  }),
+  Schema.Struct({ type: Schema.Literal("nextStep"), step: TrimmedNonEmptyString }),
+]);
+export type RecordPlayRequest = typeof RecordPlayRequest.Type;
+
+export const StartRecordPlayInput = Schema.Struct({
+  record: Schema.Struct({ ...ThreadRecordKey.fields, title: TrimmedNonEmptyString }),
+  /** The customer's name, as the rep sees it. */
+  customer: TrimmedNonEmptyString,
+  request: RecordPlayRequest,
+  /** Sends into this conversation; without it, a new conversation starts in `projectId`. */
+  threadId: Schema.optional(ThreadId),
+  projectId: ProjectId,
+});
+export type StartRecordPlayInput = typeof StartRecordPlayInput.Type;
+
+export const StartRecordPlayResult = Schema.Struct({ threadId: ThreadId });
+export type StartRecordPlayResult = typeof StartRecordPlayResult.Type;
+
+export const RecordPlayErrorReason = Schema.Literals(["no-model", "not-found", "failed"]);
+export type RecordPlayErrorReason = typeof RecordPlayErrorReason.Type;
+
+export class RecordPlayError extends Schema.TaggedError<RecordPlayError>()("RecordPlayError", {
+  reason: RecordPlayErrorReason,
   detail: TrimmedNonEmptyString,
 }) {
   override get message(): string {

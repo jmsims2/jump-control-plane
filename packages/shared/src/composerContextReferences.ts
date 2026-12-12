@@ -447,6 +447,13 @@ function formatComposerContextProviderPayload(record: KnownComposerContextRecord
       );
       return lines.join("\n");
     }
+    case "crm-record":
+      return [
+        `Dynamics 365 ${record.entity}: ${record.title}`,
+        `${record.entity}id: ${record.id}`,
+        `host: ${record.host}`,
+        "This conversation is linked to this record. Read it with your Dynamics tools. When you finish, call link_record with a one-line nextStep for the user.",
+      ].join("\n");
     case "environment":
       return [
         `label: ${record.label}`,

@@ -3,7 +3,7 @@ import {
   RecordReadError,
   type EnvironmentId,
   type OwnedRecord,
-  type ScopedProjectRef,
+  type RecordPlayRequest,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
@@ -24,16 +24,13 @@ import { useState } from "react";
 import { isElectron } from "~/env";
 import { useHandleNewThread } from "~/hooks/useHandleNewThread";
 import { useNowMinute } from "~/hooks/useNowMinute";
-import { cn, newMessageId, newThreadId } from "~/lib/utils";
+import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
-import { readThreadShell, readThreadShells, useVisibleThreadShells } from "~/state/entities";
+import { readThreadShell, useVisibleThreadShells } from "~/state/entities";
 import { usePrimaryEnvironmentId } from "~/state/environments";
 import { useEnvironmentQuery } from "~/state/query";
-import { recordEnvironment, setPendingRecordLinks } from "~/state/records";
-import { threadEnvironment } from "~/state/threads";
+import { recordEnvironment } from "~/state/records";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { useOrchestrationCommand } from "~/state/use-orchestration-command";
-import { DEFAULT_INTERACTION_MODE } from "~/types";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { RelativeTime } from "../RelativeTime";
@@ -58,7 +55,7 @@ import {
   type WorkSection,
   type WorkThread,
 } from "./accountsWorkspace.logic";
-import { askPrompt, nextStepPrompt, PLAYS, playPrompt } from "./plays";
+import { PLAYS } from "./plays";
 import { useRecordPresentation } from "./useRecordPresentation";
 
 const isRecordReadError = Schema.is(RecordReadError);
@@ -192,23 +189,6 @@ function useWhyNowLabel() {
 const threadKeyOf = (thread: WorkThread) =>
   scopedThreadKey(scopeThreadRef(thread.environmentId, thread.threadId));
 
-/** The rep's latest own conversation, whose model and access a new play conversation reuses. */
-function latestShellIn(projectRef: ScopedProjectRef) {
-  return (
-    readThreadShells()
-      .filter(
-        (shell) =>
-          shell.environmentId === projectRef.environmentId &&
-          shell.projectId === projectRef.projectId &&
-          shell.archivedAt === null &&
-          shell.forkedFrom === null &&
-          shell.workflowRun === undefined &&
-          shell.linkOrigin === undefined,
-      )
-      .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null
-  );
-}
-
 function ConversationTab({
   thread,
   selected,
@@ -253,9 +233,8 @@ function AccountWorkspace({
   const gt = useGT();
   const m = useMessages();
   const whyNowLabel = useWhyNowLabel();
-  const { defaultProjectRef, handleNewThread } = useHandleNewThread();
-  const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
-  const linkRecord = useAtomCommand(threadEnvironment.linkRecord, { reportFailure: true });
+  const { defaultProjectRef } = useHandleNewThread();
+  const startPlay = useAtomCommand(recordEnvironment.startPlay);
   const [question, setQuestion] = useState("");
   // Pinned on open so a ranking change never swaps the conversation under the rep. undefined
   // follows the opening conversation until there is one; null is a new conversation.
@@ -266,9 +245,9 @@ function AccountWorkspace({
   const [sending, setSending] = useState(false);
   const { url, problem } = useRecordPresentation(item.record, environmentId);
   const customer = customerOf(item);
+  const nextStep = item.nextStep;
   // The next step has its own card, so the header says why else the customer matters now.
   const why = whyNowLabel(whyNow({ ...item, nextStep: null }, now));
-  const target = { record: item.record, detail: item.detail };
 
   const opening = openingThread(item);
   const conversationRef =
@@ -279,28 +258,11 @@ function AccountWorkspace({
         : scopeThreadRef(opening.environmentId, opening.threadId);
   const conversationKey = conversationRef === null ? null : scopedThreadKey(conversationRef);
 
-  const failed = () =>
-    toastManager.add({ type: "error", title: gt`Couldn't send that. Try again.` });
-
-  const sendInto = async (ref: ScopedThreadRef, text: string) => {
-    const shell = readThreadShell(ref);
-    if (shell === null) return false;
-    const result = await startTurn({
-      environmentId: ref.environmentId,
-      input: {
-        threadId: ref.threadId,
-        message: { messageId: newMessageId(), role: "user", text, attachments: [] },
-        runtimeMode: shell.runtimeMode,
-        interactionMode: shell.interactionMode,
-        createdAt: new Date().toISOString(),
-      },
-    });
-    if (result._tag === "Failure") failed();
-    return result._tag === "Success";
-  };
-
-  const startConversation = async (text: string, title: string) => {
-    if (defaultProjectRef === null) {
+  const run = async (request: RecordPlayRequest) => {
+    if (sending) return false;
+    const projectRef =
+      conversationRef === null ? defaultProjectRef : readThreadShell(conversationRef);
+    if (projectRef === null) {
       toastManager.add({
         type: "error",
         title: gt`Add a workspace first`,
@@ -308,74 +270,26 @@ function AccountWorkspace({
       });
       return false;
     }
-    const like = latestShellIn(defaultProjectRef);
-    if (like === null) {
-      // No conversation to copy a model from yet: open a draft, linked when the rep sends it.
-      const opened = await handleNewThread(defaultProjectRef, { prompt: text });
-      if (opened === null) return false;
-      setPendingRecordLinks(scopeThreadRef(defaultProjectRef.environmentId, opened.threadId), [
-        item.record,
-      ]);
-      return true;
-    }
-    const threadId = newThreadId();
-    const createdAt = new Date().toISOString();
-    const result = await startTurn({
-      environmentId: defaultProjectRef.environmentId,
-      input: {
-        threadId,
-        message: { messageId: newMessageId(), role: "user", text, attachments: [] },
-        runtimeMode: like.runtimeMode,
-        interactionMode: DEFAULT_INTERACTION_MODE,
-        createdAt,
-        bootstrap: {
-          createThread: {
-            projectId: defaultProjectRef.projectId,
-            title,
-            modelSelection: like.modelSelection,
-            runtimeMode: like.runtimeMode,
-            interactionMode: DEFAULT_INTERACTION_MODE,
-            branch: null,
-            worktreePath: null,
-            createdAt,
-          },
-        },
-      },
-    });
-    if (result._tag === "Failure") {
-      failed();
-      return false;
-    }
-    void linkRecord({
-      environmentId: defaultProjectRef.environmentId,
-      input: {
-        threadId,
-        source: item.record.source,
-        host: item.record.host,
-        entity: item.record.entity,
-        id: item.record.id,
-        title: item.record.title,
-        linkedBy: "manual",
-      },
-    });
-    setChosenRef(scopeThreadRef(defaultProjectRef.environmentId, threadId));
-    return true;
-  };
-
-  const run = async (text: string, title: string) => {
-    if (sending) return false;
     setSending(true);
-    try {
-      return await (conversationRef === null
-        ? startConversation(text, title)
-        : sendInto(conversationRef, text));
-    } finally {
-      setSending(false);
-    }
+    const result = await startPlay({
+      environmentId: projectRef.environmentId,
+      input: {
+        record: item.record,
+        customer,
+        request,
+        projectId: projectRef.projectId,
+        ...(conversationRef === null ? {} : { threadId: conversationRef.threadId }),
+      },
+    });
+    setSending(false);
+    if (result._tag === "Failure") return false;
+    if (conversationRef === null)
+      setChosenRef(scopeThreadRef(projectRef.environmentId, result.value.threadId));
+    return true;
   };
   const ask = async () => {
     if (question.trim() === "") return;
-    if (await run(askPrompt(question, target), customer)) setQuestion("");
+    if (await run({ type: "question", question: question.trim() })) setQuestion("");
   };
 
   return (
@@ -410,22 +324,22 @@ function AccountWorkspace({
           </Button>
         </div>
 
-        {item.nextStep !== null ? (
+        {nextStep !== null ? (
           <section className="flex items-center gap-3 rounded-lg border border-border/70 bg-card/40 px-3 py-2">
             <SignpostIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm text-foreground">{item.nextStep.text}</span>
+              <span className="truncate text-sm text-foreground">{nextStep.text}</span>
               <span className="truncate text-xs text-muted-foreground">
                 <T context="where a next step came from: a conversation title and when">
-                  Next step from <Var>{item.nextStep.threadTitle}</Var> ·{" "}
-                  <RelativeTime timestamp={item.nextStep.at} />
+                  Next step from <Var>{nextStep.threadTitle}</Var> ·{" "}
+                  <RelativeTime timestamp={nextStep.at} />
                 </T>
               </span>
             </div>
             <Button
               size="sm"
               disabled={sending}
-              onClick={() => void run(nextStepPrompt(item.nextStep?.text ?? "", target), customer)}
+              onClick={() => void run({ type: "nextStep", step: nextStep.text })}
             >
               <T context="button: have the agent carry out the suggested next step">Do it</T>
             </Button>
@@ -440,9 +354,7 @@ function AccountWorkspace({
               variant="outline"
               className="shrink-0"
               disabled={sending}
-              onClick={() =>
-                void run(playPrompt(play.id, target), `${m(play.label)} · ${customer}`)
-              }
+              onClick={() => void run({ type: "play", play: play.id })}
             >
               <play.Icon aria-hidden />
               {m(play.label)}

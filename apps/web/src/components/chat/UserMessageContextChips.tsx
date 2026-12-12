@@ -20,13 +20,19 @@ import {
 import { EnvironmentContextChip } from "../EnvironmentContextChip";
 import { ThreadContextChip } from "../ThreadContextChip";
 import { ResponseReplyCard } from "./AssistantCitationChip";
-import { MessageCircleIcon, MousePointerClickIcon, PaintbrushIcon } from "lucide-react";
+import {
+  BuildingIcon,
+  MessageCircleIcon,
+  MousePointerClickIcon,
+  PaintbrushIcon,
+} from "lucide-react";
 import type { ComposerContextId, KnownComposerContextRecord } from "@t3tools/contracts";
 import { buildExpandedImagePreview } from "./ExpandedImagePreview";
 import { WorkspaceEntryIcon, WorkspaceEntryTooltip } from "./WorkspaceEntryIcon";
 import { TerminalContextInlineChip } from "./TerminalContextInlineChip";
 import {
   ContextChipPopover as UserMessageContextPopover,
+  ContextChipShell,
   FileChip,
   ImageChipButton,
   PULL_REQUEST_CHIP_KINDS,
@@ -344,6 +350,21 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
             copyMarkdown={context.copyMarkdown}
             leading={context.reference.leading ?? false}
             trailing={context.reference.trailing ?? false}
+          />
+        ) : (
+          <UnavailableUserMessageContextChip {...context} />
+        ),
+    },
+    {
+      kind: "crm-record",
+      canRender: (record) => record.kind === "crm-record",
+      render: (record, context) =>
+        record.kind === "crm-record" ? (
+          <ContextChipShell
+            icon={<BuildingIcon />}
+            label={record.label}
+            data-markdown-copy={context.copyMarkdown}
+            tooltip={context.m(msg("Linked customer record in Dynamics 365"))}
           />
         ) : (
           <UnavailableUserMessageContextChip {...context} />

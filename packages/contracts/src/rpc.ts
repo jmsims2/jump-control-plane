@@ -244,7 +244,15 @@ import {
   IssueUpdateInput,
   ThreadIssueKey,
 } from "./issue.ts";
-import { OwnedRecords, RecordDetail, RecordReadError, ThreadRecordKey } from "./record.ts";
+import {
+  OwnedRecords,
+  RecordDetail,
+  RecordPlayError,
+  RecordReadError,
+  StartRecordPlayInput,
+  StartRecordPlayResult,
+  ThreadRecordKey,
+} from "./record.ts";
 import {
   GuestShareCreateError,
   GuestShareCreateInput,
@@ -758,6 +766,7 @@ export const WS_METHODS = {
   issuesLinkedThreads: "issues.linkedThreads",
   recordsDetail: "records.detail",
   recordsOwned: "records.owned",
+  recordsStartPlay: "records.startPlay",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1606,6 +1615,13 @@ const WsRecordsOwnedRpc = Rpc.make(WS_METHODS.recordsOwned, {
   payload: Schema.Struct({}),
   success: OwnedRecords,
   error: RecordReadError,
+});
+
+/** Starts a play, a question or a next step on a customer, in its conversation or a new one. */
+const WsRecordsStartPlayRpc = Rpc.make(WS_METHODS.recordsStartPlay, {
+  payload: StartRecordPlayInput,
+  success: StartRecordPlayResult,
+  error: RecordPlayError,
 });
 
 const WsIssuesLinkedThreadsRpc = Rpc.make(WS_METHODS.issuesLinkedThreads, {
@@ -2721,6 +2737,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesLinkedThreadsRpc,
   WsRecordsDetailRpc,
   WsRecordsOwnedRpc,
+  WsRecordsStartPlayRpc,
   WsIssuesCreateRpc,
   WsIssuesCommentRpc,
   WsIssuesUpdateRpc,
