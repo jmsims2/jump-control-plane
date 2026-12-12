@@ -66,6 +66,8 @@ import {
 } from "./TimelineWorkEntryRow.logic";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { useMcpServerIcon } from "./McpServerIconsContext";
+import { ToolSourceTags } from "./ToolSourceTags";
+import { integrationSources, type ToolSourceRef } from "./toolSources";
 
 export const WorkGroupSection = memo(function WorkGroupSection({
   anchorKey,
@@ -701,7 +703,10 @@ export function LiveWorkEntryTimelineRow({
           ) : threadLabel ? (
             <ThreadReadLabel label={threadLabel} linked={false} />
           ) : (
-            label
+            <span className="flex min-w-0 items-baseline gap-1.5">
+              <span className="min-w-0 truncate">{label}</span>
+              <ToolSourceTags sources={integrationSources([row.entry.toolSource])} />
+            </span>
           )
         }
         iconName={workEntryIconName(row.entry)}
@@ -725,6 +730,7 @@ export function WorkGroupToggleTimelineRow({
       label={row.summary}
       iconName={row.toolSurface ?? toolGroupSummaryIconName(row.summaryKind)}
       toolIcon={row.toolIcon ?? serverIcon}
+      sources={row.toolSources}
       failed={row.hasFailure}
       expanded={row.expanded}
       createdAt={row.createdAt}
@@ -738,6 +744,7 @@ function WorkGroupHeader(props: {
   label: string;
   iconName: WorkEntryIconName;
   toolIcon?: ToolActivityIcon | undefined;
+  sources?: ReadonlyArray<ToolSourceRef> | undefined;
   failed?: boolean | undefined;
   expanded: boolean;
   createdAt: string;
@@ -758,7 +765,12 @@ function WorkGroupHeader(props: {
           muted
         />
       }
-      label={<span className="block truncate">{props.label}</span>}
+      label={
+        <span className="flex min-w-0 items-baseline gap-1.5">
+          <span className="min-w-0 truncate">{props.label}</span>
+          <ToolSourceTags sources={props.sources} />
+        </span>
+      }
       trailing={
         <TimelineRowTimestamp createdAt={props.createdAt} timestampFormat={props.timestampFormat} />
       }

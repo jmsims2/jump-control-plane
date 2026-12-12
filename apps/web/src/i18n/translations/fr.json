@@ -1689,6 +1689,66 @@
       }
     ]
   ],
+  "ae9f6f3f8b96b6e9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated the customer ", ["count"], " time"],
+        "other": ["Updated the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "4608056fb25f43fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update the customer ", ["count"], " time"],
+        "other": ["Tried to update the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a74cde7c51537294": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Unlinked ", ["count"], " customer record"],
+        "other": ["Unlinked ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "3670c2de2b5b4176": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to unlink ", ["count"], " customer record"],
+        "other": ["Tried to unlink ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "5f92b33c9f55657e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked linked customers ", ["count"], " time"],
+        "other": ["Checked linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a0d22bc259cf0c88": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check linked customers ", ["count"], " time"],
+        "other": ["Tried to check linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
   "5c1b76d71d997bd9": [
     [
       "count",
@@ -6565,7 +6625,7 @@
   "68c3fc91482c027e": "Fermer (Esc)",
   "9cf217639b7829ef": "Afficher/masquer la barre latérale principale",
   "5a5871ff4f304d82": ["Afficher/masquer la barre latérale principale (", ["shortcut"], ")"],
-  "3d57efc5e941cd4b": "Conversations",
+  "9292cf7f01425544": "Work",
   "9ca05b5fe661652d": "Rechercher des refs...",
   "ed84bc1fcb047d58": "Créer le worktree depuis le remote",
   "abe09be0859888d6": "actuelle",
@@ -6792,6 +6852,7 @@
   "ca2d1b0ec390a5b5": "Distant",
   "85d5e261e96d9d94": "Fil actuel",
   "c3d067503b300cdb": "Suggestions",
+  "3d57efc5e941cd4b": "Conversations",
   "ecba5df38e97ffdd": "Projets",
   "5c9546c1890c92e4": "Paramètres",
   "12f9d264060c664a": "Dans les messages",
@@ -7014,7 +7075,7 @@
   "1f3c5326013a2ef9": "Heures",
   "fa0ad46087381b40": "Jours",
   "f6d726d56ccfbc87": "Report personnalisé",
-  "0b2f3c24621a97aa": "Choisissez quand les fils reportés reviennent dans votre boîte de réception.",
+  "772b2d16c5b1758d": "Choose when it comes back.",
   "698572b38331f588": "Date et heure",
   "eb146ff3df3d7caf": "Durée",
   "81af3d2f7e49ea5b": "Date",
@@ -9387,9 +9448,6 @@
   "32f0bf2767460473": "Recharger l’app",
   "636ff2633ab8e813": "Utiliser le frontend intégré",
   "e1ee7933d7e81c9e": "Rapport d’erreur",
-  "dc51ec5b41e61ba0": "Accueil",
-  "a1c2e064ead9e88d": "Impossible de démarrer un nouveau fil",
-  "c9f0735ef91f895b": "Le projet est toujours disponible. Essayez de rouvrir le brouillon.",
   "b3036052b23a9f21": "Impossible d’ouvrir le lien",
   "967eb96bfc72256f": ["Reconnectez ", ["label"], " pour configurer ses fournisseurs."],
   "e005ab50ede7a5e6": "Connectez un environnement pour configurer ses fournisseurs.",
@@ -9777,13 +9835,6 @@
   "5ccdfad88d67abce": "Fil d’Ariane du fil",
   "e250dd3ecc9f364a": ["Ouvrir le fil parent : ", ["title"]],
   "8db02b98d4297404": ["Actions du fil ", ["title"]],
-  "6776c8c65bce6d94": [
-    "Nouveau fil dans ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "618698958b0620de": [
     "Démarré par un agent sur ",
     {
@@ -11274,6 +11325,8 @@
   "77dfbefcf82a7a2e": "Demande d’autorisation",
   "d59f43c16eeb635a": "Approbation d’accès d’app",
   "bc19acf16bc1916c": "Demande d’accès d’app",
+  "afeb2c64568b12c8": ["Approve in ", ["system"]],
+  "c1e424b1544bf550": "Détails",
   "b7419ed1c775db7e": "Le processus du fournisseur n’existe plus. Interrompez ou redémarrez l’exécution pour répondre.",
   "d7dd8bda8962c48f": "Texte collé",
   "799ec087e40f686e": "Fichier",
@@ -11318,6 +11371,7 @@
       }
     ]
   ],
+  "9c767681fa715f11": [["system"], " needs a sign-in."],
   "6c7a46304d5a10a9": ["Limite d’utilisation atteinte. Réessayez après ", ["resetTime"], "."],
   "1879b8ed43369156": "Limite d’utilisation atteinte.",
   "f6d3932712b66fe8": [["label"], ", échec de l’appel d’outil"],
@@ -11476,6 +11530,7 @@
   "f10b3c4292c41962": "Réveiller maintenant",
   "ed41217140d59b44": "Reporter jusqu’à la réinitialisation",
   "114274f13a0c0d40": "Ce contexte n’est plus disponible.",
+  "6e029ff7c2773afb": "Linked customer record in Dynamics 365",
   "d709f5b9ca38b7d9": "Envoi…",
   "2209c5cc5fccb393": ["Vidéo jointe, ", ["label"], ", ", ["size"]],
   "a9a8ae7460482f89": ["Fichier joint, ", ["label"], ", ", ["size"]],
@@ -13436,7 +13491,6 @@
   "0275eb1124b6ad4a": "Ensuite",
   "8eacea665a81477b": "Non configuré",
   "2fd5c6bab62300f4": "Mettre à jour",
-  "c1e424b1544bf550": "Détails",
   "5104a3fd52b9baa2": ["Configurer ", ["agent"]],
   "263bbf1f89b24081": ["Installation · ", ["downloaded"], " sur ", ["total"], " Mo"],
   "dda722035074c27b": ["Étape ", ["step"], " sur ", ["total"]],
@@ -15868,27 +15922,97 @@
     ]
   ],
   "095a31bac63ac346": "Impossible de mettre à jour la pull request du fil",
+  "b0447d4eadc8baa9": ["Ask about ", ["customer"], "…"],
+  "9bab19edf5e3c014": ["Ask about ", ["customer"]],
+  "f8962773eb6a6afc": "Ask",
+  "b91e85be64992735": "New conversation",
+  "9a7730cd9063ead2": [
+    "Pick a play above, or ask anything about ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "5577217aff1e8a53": ["Snooze ", ["customer"]],
+  "fdae11abff20b42e": ["Put ", ["customer"], " back on my list"],
+  "106ba2468e592886": ["Mark ", ["customer"], " done for now"],
+  "9c16e727312441db": ["Snoozed · back in ", ["wake"]],
+  "a4a37da0314e4537": "Done for now",
+  "77cca38a9eae6f55": ["Conversations about ", ["customer"]],
   "8cdf3149e14f6e05": ["Open ", ["title"], " in Dynamics 365"],
-  "c52c405423b6c67a": ["And ", ["count"], " more conversations"],
-  "95268962ed490b16": "No accounts yet",
-  "5cdbf1eaf4068407": "When an agent works on a Dynamics 365 account or opportunity, it links the record to the conversation. Linked records gather here, with their latest stage, owner and value.",
-  "249892b2c4977a72": "Connect your CRM",
-  "9febdcda86dfb6ff": "Add the Dynamics 365 connector and sign in once.",
-  "76df0ab9ee5dfc35": "Ask about an account",
-  "a1778378525e9ef3": "Try “Prepare a renewal plan for the Contoso opportunity.”",
-  "465d3d308ed4d2ea": "Open in Dynamics",
+  "202ffba168a876be": "Open in Dynamics 365",
+  "be97acf3522c3226": ["as of ", ["date"]],
+  "e70d992b367e6415": "New",
+  "bf7762be32922c44": "Snooze",
+  "17ec665b2e1e43cf": "Back to my list",
+  "6cc068b47889c6a5": "Snooze",
+  "d4703b165d6e7c97": "Personnalisé…",
+  "ce1c404148c0838c": "Done for now",
+  "5efd19e681181369": "Today",
+  "0a6ef2973af3cfee": "What do you want to get done?",
+  "b72e8f72cbb9e9b3": "Start",
+  "53ebfba66889f219": "Sign in to Dynamics 365 to see the renewals and customers you own.",
+  "9c385c4bc9258fde": "Connect Dynamics 365 to see the renewals and customers you own, ranked by what needs you today.",
+  "563fd62571ba210d": "Couldn't reach Dynamics 365. Your renewals and customers show here once it answers.",
+  "b5ef5df2d3ec76aa": "Today",
+  "c1e8185e2bf92464": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " waiting on you · ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " in progress"
+  ],
+  "c4c003f393c8962c": "Start here",
+  "b5aa153b4e806509": "Nothing needs you right now. Ask for anything above.",
   "3e5d7fac7b93f612": "Open connectors",
-  "28f2abd3f0a994a1": "Start a conversation",
-  "ad2b959dbb4b69d4": "Opportunities",
-  "cb9651ff66500156": "Accounts",
-  "0ce89548bf9060d1": "Accounts",
+  "4a88c6d88276e26d": "New conversation",
+  "db76a1e794af250e": ["Back in ", ["wake"]],
+  "39e9a12ff80228e6": ["Snooze or set aside ", ["customer"]],
+  "969e62d21790a791": "Find anything",
+  "a0cc8907fa3f2f94": "Today",
+  "c4b3e7fad988dc91": "Waiting on you",
+  "a6d29efa24653a62": "Working on it",
+  "04f85da266e65284": "Up next",
+  "6505a8a437ae25da": "Other work",
+  "a1475806a5c1a806": "Snoozed",
+  "19ca2b9e9c066a0d": "Done for now",
+  "51103eeea5c49d5a": "Working…",
+  "446f6371394093a3": "Prep my call",
+  "0bdcb2be7a9ea766": "Renewal plan",
+  "b09728fac8426a97": "Find better seats",
+  "b0b38f6345c45582": "Draft follow-up",
+  "fd954618ccf89a59": "Log a call",
+  "069111d6f53046ea": [["customer"], " is done for now"],
+  "ec4c4fb42e2e9cd1": ["Snoozed ", ["customer"]],
+  "f2ae08731e431235": ["Snoozed ", ["customer"], " until ", ["when"]],
+  "abf392d100b8e380": "Undo",
+  "e2755dfe60235dc7": "Add a workspace first",
+  "8ad725baaf3fd228": "Conversations need a workspace to start in.",
+  "66174b317749db26": "Couldn't send that. Try again.",
   "7d4b366249c58887": "Connectez-vous à Dynamics 365 dans les Réglages pour voir son état actuel",
   "17b0ff06e132de13": "Introuvable dans Dynamics 365",
   "31be82dce880b5c6": "Ajoutez le connecteur Dynamics 365 dans les Réglages pour voir son état actuel",
   "0c89767fe656bf99": "Impossible de joindre Dynamics 365",
   "1cc9f2376fb34f55": "Compte",
+  "03b84726d742c089": "Contact",
   "8a725ef6b4fe42e9": "Opportunité",
   "8dfe9123f8274d27": ["Clôture le ", ["date"]],
+  "df86d0973b334280": "Needs your approval",
+  "05cc69253c973f86": "Needs your answer",
+  "d2bd89873c8e7758": "Stopped with an error",
+  "d993d859e266d013": "New result",
+  "ec709ceceab40c9a": "Back on your list",
+  "e119c885fb6743f5": ["Renewal was due ", ["days"], " days ago"],
+  "6ae9ddbc7b046e53": "Renewal closes today",
+  "87cc625bde2f6d16": "Renewal closes tomorrow",
+  "57cd03de0fb4d104": ["Renewal closes in ", ["days"], " days"],
+  "f2e22958e1cc1443": ["No contact in ", ["days"], " days"],
   "8ea93270a64cab1d": "Rechercher dans le contenu du projet…",
   "3a69e037cacc240b": ["Rechercher dans le contenu des fichiers de ", ["project"]],
   "add8167a1410648f": "Respecter la casse",
@@ -16991,7 +17115,6 @@
   "67e3377723770ded": "Choix",
   "5e38f7b8074332c7": ["Supprimer l’option ", ["number"]],
   "3679cb3d5dfacae3": "Copier les options d’un modèle intégré",
-  "d4703b165d6e7c97": "Personnalisé…",
   "a3ff891f04a7a07f": "Choix",
   "0eef76cf8ecee457": "Ajouter un choix",
   "ee21fef822c4f18b": "Nom affiché",
@@ -18133,6 +18256,7 @@
   "c684ff9c409fc8c0": "Secret client",
   "2645be659a9140fb": "Émetteur, s’il n’est pas celui du serveur",
   "7cdd2d273988c65d": "Point de terminaison des jetons, s’il n’est pas à l’adresse de l’émetteur",
+  "52c1edf4febd297c": "Redirect URI, if the client has one registered",
   "ef9d2fa913e924e7": "Ce serveur MCP n’existe plus.",
   "27b44316eab62b46": "Ajouter un serveur",
   "14870728295cd7d1": "Jump Control Plane a déjà un serveur portant ce nom.",
@@ -21570,7 +21694,7 @@
   "c81c83a5c3a9afc6": "Your club's ticketing and fan data in Jump.",
   "1ccc5c9be17a6151": "Replace <jump-mcp-host> with your Jump MCP address, then sign in.",
   "99776988a7aba103": "Query your warehouse through a Snowflake-managed MCP server.",
-  "bc543d2bb08ee6f1": "Fill in your account and the database, schema and name of your MCP server object. Snowflake signs in with the client ID of an OAuth security integration.",
+  "d11203c431d9065e": "Fill in your account and the database, schema and name of your MCP server object. Snowflake signs in with the client ID and secret of an OAuth security integration (SYSTEM$SHOW_OAUTH_CLIENT_SECRETS shows them). Set the redirect URI to the integration's OAUTH_REDIRECT_URI.",
   "bde9207ab6439b2a": "Accounts, contacts, opportunities and tasks from Dataverse.",
   "c0ae8fb1e1736a2d": "Fill in your org, then the client ID of a Microsoft Entra app with Dataverse permissions and your tenant ID in the issuer.",
   "05156f01225a4f68": "Records and actions from a Salesforce hosted MCP server.",
@@ -21948,7 +22072,6 @@
   "2fbd421139ce3c29": "Revenir en arrière",
   "c4828c33d09ed09c": "Avancer",
   "818406534e658206": "Jump Control Plane home",
-  "2d7f2e154a3e0a3b": "Accounts",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22008,6 +22131,13 @@
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",
   "ed6d7d499e49f776": ", en cours",
+  "6776c8c65bce6d94": [
+    "Nouveau fil dans ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "2a75a0477e58f02c": ["Projets : ", ["projects"]],
   "a39800db88f2d5c6": ["Paramètres du projet ", ["project"]],
   "e2d530b6975f1016": "Ignorer l’avis de mise à jour du fournisseur",

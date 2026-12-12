@@ -52,10 +52,11 @@ export default function WorkflowThreadPane({
     });
     return <LinkedThread key={surface.id} panelRef={null} surface={surface} visible />;
   }
-  return <ConnectedWorkflowThreadPane threadRef={threadRef} />;
+  return <EmbeddedThreadPane threadRef={threadRef} />;
 }
 
-function ConnectedWorkflowThreadPane({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+/** A thread's full chat inside another page; the diff panel and terminal open the thread view. */
+function EmbeddedThreadPane({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const openThreadPage = useOpenThreadPage();
   const shell = useQuietThreadShell(threadRef);

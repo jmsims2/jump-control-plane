@@ -42,6 +42,8 @@ import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { workGroupImageGallery } from "./markdownImageGallery";
 import { McpSignInAction } from "./McpSignInAction";
 import { useMcpServerIcon } from "./McpServerIconsContext";
+import { connectorProductName, ToolSourceTags } from "./ToolSourceTags";
+import { integrationSources } from "./toolSources";
 import { McpSignInCard } from "./McpSignInCard";
 import * as DateTime from "effect/DateTime";
 import {
@@ -438,12 +440,19 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
     : "";
+  const signInServer =
+    workEntry.structuredPayload?.type === "system_notice"
+      ? workEntry.structuredPayload.mcpSignIn?.server
+      : undefined;
+  // Providers word this differently, some with CLI commands; the user needs only the system.
   const previewText =
-    isReasoning && expanded
-      ? workEntry.toolLifecycleStatus === "inProgress"
-        ? gt`Thinking`
-        : gt`Thought`
-      : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
+    signInServer !== undefined
+      ? gt`${{ system: connectorProductName(signInServer) }} needs a sign-in.`
+      : isReasoning && expanded
+        ? workEntry.toolLifecycleStatus === "inProgress"
+          ? gt`Thinking`
+          : gt`Thought`
+        : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
   const item = workEntry.projectedItem?.item;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   const labelRef = useRef<HTMLSpanElement>(null);
@@ -777,6 +786,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               </span>
             ) : null}
             {mcpSignIn}
+            <ToolSourceTags sources={integrationSources([workEntry.toolSource])} />
           </p>
         </div>
       }

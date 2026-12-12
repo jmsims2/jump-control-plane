@@ -4,7 +4,7 @@ import {
   PUSH_HOOKS_APPROVAL_LABEL,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
-import { msg, T, useMessages, type Msg } from "gt-react";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { ShieldIcon } from "lucide-react";
 import { memo, use } from "react";
 import { type PendingApproval } from "../../session-logic";
@@ -14,6 +14,7 @@ import { ApprovalText } from "./ApprovalText";
 import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions";
 import { PushHooksApprovalDetails } from "./PushHooksApprovalDetails";
 import { TimelineRowCtx } from "./timelineRowContext";
+import { connectorProductName } from "./ToolSourceTags";
 
 const APPROVAL_PRESENTATION = {
   command: {
@@ -34,15 +35,26 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
 }) {
   const { respondingRequestIds, canOperateThread, onRespondToApproval } = use(TimelineRowCtx);
   const m = useMessages();
+  const gt = useGT();
   const presentation = APPROVAL_PRESENTATION[approval.requestKind];
   // T3 Code's own question reads as the app asking: a plain sentence, then what it names.
   const { pushHooks } = approval;
-  const label = pushHooks ? PUSH_HOOKS_APPROVAL_LABEL : presentation.label;
+  const product = approval.appName ? connectorProductName(approval.appName) : undefined;
+  // A connector tool call reads as the action in its system, with its fields below it.
+  const connectorAction =
+    product !== undefined && !pushHooks && approval.detail
+      ? splitConnectorAction(approval.detail)
+      : undefined;
+  const heading = pushHooks
+    ? m(PUSH_HOOKS_APPROVAL_LABEL)
+    : connectorAction
+      ? gt`Approve in ${{ system: product }}`
+      : m(presentation.label);
   const canRespond = approval.responseCapability === "live";
   return (
     <div
       role="group"
-      aria-label={m(label)}
+      aria-label={heading}
       data-v2-item-type="approval_request"
       className="my-1.5 flex min-w-0 flex-col gap-2.5 rounded-xl border border-border/60 bg-card p-3 text-xs"
     >
@@ -51,10 +63,10 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
           <ShieldIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
-              {m(label)}
+              {heading}
             </span>
-            {approval.appName ? (
-              <span className="min-w-0 truncate text-muted-foreground">{approval.appName}</span>
+            {product && !connectorAction ? (
+              <span className="min-w-0 truncate text-muted-foreground">{product}</span>
             ) : null}
           </div>
         </div>
@@ -83,6 +95,19 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
               {m(PUSH_HOOKS_APPROVAL_QUESTION)}
             </span>
             <PushHooksApprovalDetails pushHooks={pushHooks} />
+          </>
+        ) : connectorAction ? (
+          <>
+            <span className="block min-w-0 text-sm text-foreground select-text! wrap-anywhere">
+              {connectorAction.action}
+            </span>
+            {connectorAction.fields ? (
+              <ApprovalText
+                text={connectorAction.fields}
+                label={gt`Details`}
+                className="font-sans text-muted-foreground"
+              />
+            ) : null}
           </>
         ) : (
           <ApprovalText
@@ -118,3 +143,8 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
     </div>
   );
 });
+
+function splitConnectorAction(detail: string): { action: string; fields: string } {
+  const [action = "", ...fields] = detail.split("\n");
+  return { action, fields: fields.join("\n") };
+}

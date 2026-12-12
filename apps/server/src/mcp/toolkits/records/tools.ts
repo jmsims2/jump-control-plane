@@ -2,6 +2,7 @@ import {
   McpCapabilityUnavailableError,
   OrchestratorMcpFailure,
   RecordEntity,
+  RecordFact,
   RecordReadError,
   ThreadId,
   ThreadRecordLinkSource,
@@ -29,7 +30,7 @@ const dependencies = [
 export const RecordTargetInput = Schema.Struct({
   entity: RecordEntity.annotate({ description: "The Dynamics 365 table the record is in." }),
   id: TrimmedNonEmptyString.annotate({
-    description: "The record's GUID, such as an accountid or opportunityid.",
+    description: "The record's GUID, such as a contactid or opportunityid.",
   }),
   host: Schema.optional(
     TrimmedNonEmptyString.annotate({
@@ -66,7 +67,7 @@ export class RecordInvalidIdError extends Schema.TaggedError<RecordInvalidIdErro
   { id: Schema.String },
 ) {
   override get message(): string {
-    return `${this.id} is not a record GUID. Pass the record's id, such as an accountid.`;
+    return `${this.id} is not a record GUID. Pass the record's id, such as a contactid.`;
   }
 }
 
@@ -124,8 +125,36 @@ export type ListThreadRecordsResult = typeof ListThreadRecordsResult.Type;
 
 const LinkRecordTool = Tool.make("link_record", {
   description:
-    "Link a Dynamics 365 account or opportunity to a thread so T3 Code shows its stage, owner and close date beside the thread. Link the records a thread is about.",
-  parameters: RecordTargetInput,
+    "Link a Dynamics 365 contact, account or opportunity to a thread so the user sees its stage, owner and close date on the customer card and in their work list. Link the records a thread is about. When the work leaves a next step for the user, call it again with nextStep to show it on the customer. When you looked the customer up in another system, such as Jump or the warehouse, also pass facts: what the user should see at a glance, such as seats, attendance and spend, each with its source.",
+  parameters: Schema.Struct({
+    ...RecordTargetInput.fields,
+    nextStep: Schema.optional(
+      TrimmedNonEmptyString.check(Schema.isMaxLength(160)).annotate({
+        description:
+          'One short line saying what happens next with this record, such as "Call Dana Tue about moving to Sec 112". Replaces the previous next step.',
+      }),
+    ),
+    facts: Schema.optional(
+      Schema.Array(
+        Schema.Struct({
+          label: RecordFact.fields.label.annotate({
+            description: 'A short name, such as "Seats" or "Attendance".',
+          }),
+          value: RecordFact.fields.value.annotate({
+            description: 'Such as "Sec 112, Row F, 4 seats" or "9 of 14 games this season".',
+          }),
+          source: RecordFact.fields.source.annotate({
+            description: 'The system it came from, such as "Jump" or "Snowflake".',
+          }),
+        }),
+      )
+        .check(Schema.isMaxLength(6))
+        .annotate({
+          description:
+            "Up to 6 facts about the customer from systems other than Dynamics 365. Replaces the previous facts. Leave out what you did not find; never guess.",
+        }),
+    ),
+  }),
   success: LinkRecordResult,
   failure: RecordToolError,
   dependencies,

@@ -5904,6 +5904,66 @@
       }
     ]
   ],
+  "ae9f6f3f8b96b6e9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated the customer ", ["count"], " time"],
+        "other": ["Updated the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "4608056fb25f43fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update the customer ", ["count"], " time"],
+        "other": ["Tried to update the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a74cde7c51537294": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Unlinked ", ["count"], " customer record"],
+        "other": ["Unlinked ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "3670c2de2b5b4176": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to unlink ", ["count"], " customer record"],
+        "other": ["Tried to unlink ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "5f92b33c9f55657e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked linked customers ", ["count"], " time"],
+        "other": ["Checked linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a0d22bc259cf0c88": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check linked customers ", ["count"], " time"],
+        "other": ["Tried to check linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
   "5c1b76d71d997bd9": [
     [
       "count",

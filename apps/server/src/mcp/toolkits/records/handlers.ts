@@ -71,7 +71,14 @@ const make = Effect.gen(function* () {
         // Reading the record proves it exists and names it from Dynamics, not from the caller.
         const detail = yield* records.read(key);
         const { alreadyLinked } = yield* threadRecords
-          .link({ threadId: thread.id, key, title: detail.title, linkedBy: "agent" })
+          .link({
+            threadId: thread.id,
+            key,
+            title: detail.title,
+            linkedBy: "agent",
+            ...(input.nextStep === undefined ? {} : { nextStep: input.nextStep }),
+            ...(input.facts === undefined ? {} : { facts: input.facts }),
+          })
           .pipe(Effect.catchCause(linkFailure));
         return {
           entity: key.entity,

@@ -2,6 +2,7 @@ import {
   AgentToolsListError,
   GitCommandError,
   OrchestrationDispatchCommandError,
+  RecordPlayError,
 } from "@t3tools/contracts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
@@ -308,6 +309,8 @@ import * as TriageService from "./triage/TriageService.ts";
 import * as PullRequestService from "./pullRequest/PullRequestService.ts";
 import * as IssueService from "./issue/IssueService.ts";
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
+import * as CustomerSnoozes from "./record/CustomerSnoozes.ts";
+import * as RecordPlays from "./record/RecordPlays.ts";
 import * as RecordService from "./record/RecordService.ts";
 import * as IssueTrackerConnections from "./issue/IssueTrackerConnections.ts";
 import * as PullRequestReviewGuideService from "./pullRequest/PullRequestReviewGuideService.ts";
@@ -2081,6 +2084,8 @@ export const layerWsRpc = (
       const issues = yield* IssueService.IssueService;
       const threadIssues = yield* ThreadIssueService.ThreadIssueService;
       const records = yield* RecordService.RecordService;
+      const recordPlays = yield* RecordPlays.RecordPlays;
+      const customerSnoozes = yield* CustomerSnoozes.CustomerSnoozes;
       const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
       const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
       const pullRequestSync = yield* PullRequestSyncReactor.PullRequestSyncReactor;
@@ -2684,6 +2689,23 @@ export const layerWsRpc = (
         [WS_METHODS.issuesCandidates]: (input) => issues.candidates(input),
         [WS_METHODS.issuesLinkedThreads]: (input) => threadIssues.linkedThreads(input),
         [WS_METHODS.recordsDetail]: (input) => records.read(input),
+        [WS_METHODS.recordsOwned]: () =>
+          records.owned.pipe(Effect.map((owned) => ({ records: owned }))),
+        [WS_METHODS.recordsStartPlay]: (input) =>
+          startup
+            .enqueueCommand(
+              recordPlays.start({ ...input, createdBy: "user", creationSource: "web" }),
+            )
+            .pipe(
+              Effect.catchTags({
+                ServerRuntimeStartupError: (cause) =>
+                  Effect.fail(new RecordPlayError({ reason: "failed", detail: cause.message })),
+              }),
+            ),
+        [WS_METHODS.recordsSnoozes]: () =>
+          customerSnoozes.list.pipe(Effect.map((snoozes) => ({ snoozes }))),
+        [WS_METHODS.recordsSnooze]: (input) => customerSnoozes.snooze(input),
+        [WS_METHODS.recordsUnsnooze]: (input) => customerSnoozes.unsnooze(input),
         [WS_METHODS.issuesCreate]: (input) => issues.create(input),
         [WS_METHODS.issuesComment]: (input) => issues.comment(input),
         [WS_METHODS.issuesUpdate]: (input) => issues.update(input),
@@ -4741,6 +4763,8 @@ export const layer = Layer.unwrap(
     const issues = yield* IssueService.IssueService;
     const threadIssues = yield* ThreadIssueService.ThreadIssueService;
     const records = yield* RecordService.RecordService;
+    const recordPlays = yield* RecordPlays.RecordPlays;
+    const customerSnoozes = yield* CustomerSnoozes.CustomerSnoozes;
     const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
     const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
     const peerLinks = yield* PeerLinks.PeerLinks;
@@ -4852,7 +4876,14 @@ export const layer = Layer.unwrap(
               Layer.provide(Layer.succeed(PullRequestService.PullRequestService, pullRequests)),
               Layer.provide(Layer.succeed(IssueService.IssueService, issues)),
               Layer.provide(Layer.succeed(ThreadIssueService.ThreadIssueService, threadIssues)),
-              Layer.provide(Layer.succeed(RecordService.RecordService, records)),
+              Layer.provide(
+                Layer.merge(
+                  Layer.succeed(RecordService.RecordService, records),
+                  Layer.succeed(RecordPlays.RecordPlays, recordPlays),
+                ).pipe(
+                  Layer.merge(Layer.succeed(CustomerSnoozes.CustomerSnoozes, customerSnoozes)),
+                ),
+              ),
               Layer.provide(
                 Layer.succeed(IssueTrackerConnections.IssueTrackerConnections, issueTrackers),
               ),

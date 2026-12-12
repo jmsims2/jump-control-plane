@@ -1527,6 +1527,75 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "record-link": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Updated the customer ${{ count }} time`,
+                other: part`Updated the customer ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to update the customer ${{ count }} time`,
+                other: part`Tried to update the customer ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "record-unlink": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Unlinked ${{ count }} customer record`,
+                other: part`Unlinked ${{ count }} customer records`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to unlink ${{ count }} customer record`,
+                other: part`Tried to unlink ${{ count }} customer records`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "record-list": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Checked linked customers ${{ count }} time`,
+                other: part`Checked linked customers ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to check linked customers ${{ count }} time`,
+                other: part`Tried to check linked customers ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "theme-read": {
       const count = selected.length;
       label = done

@@ -15,7 +15,7 @@ import {
   runRanAfter,
   usageLimitBlockedRun,
 } from "@t3tools/shared/orchestrationV2ThreadError";
-import { threadIssueKeysEqual, threadRecordKeysEqual } from "@t3tools/contracts";
+import { recordFactsEqual, threadIssueKeysEqual, threadRecordKeysEqual } from "@t3tools/contracts";
 import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-definitions/registry";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
@@ -5963,7 +5963,30 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               updatedAt: now,
             };
           }
-          if (existing) return thread;
+          const at = DateTime.formatIso(now);
+          const stepChanged =
+            command.nextStep !== undefined && command.nextStep !== existing?.nextStep;
+          const factsChanged =
+            command.facts !== undefined && !recordFactsEqual(command.facts, existing?.facts);
+          const nextStep =
+            command.nextStep === undefined ? {} : { nextStep: command.nextStep, nextStepAt: at };
+          const facts = command.facts === undefined ? {} : { facts: command.facts, factsAt: at };
+          if (existing) {
+            if (!stepChanged && !factsChanged) return thread;
+            return {
+              ...thread,
+              records: links.map((link) =>
+                link === existing
+                  ? {
+                      ...link,
+                      ...(stepChanged ? nextStep : {}),
+                      ...(factsChanged ? facts : {}),
+                    }
+                  : link,
+              ),
+              updatedAt: now,
+            };
+          }
           return {
             ...thread,
             records: [
@@ -5975,7 +5998,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                 id: command.id.trim().toLowerCase(),
                 title: command.title,
                 linkedBy: command.linkedBy,
-                linkedAt: DateTime.formatIso(now),
+                linkedAt: at,
+                ...nextStep,
+                ...facts,
               },
             ],
             updatedAt: now,

@@ -68,3 +68,71 @@ export function mcpToolPresentation(input: {
     },
   };
 }
+
+/**
+ * A connector tool's approval: the system it acts in, and the action with its fields, so a person
+ * approves "Update record" in Dynamics rather than a raw tool call. T3's own tools return nothing.
+ */
+export function mcpConnectorApproval(input: {
+  readonly serverName?: string;
+  readonly toolName: string;
+  readonly input: unknown;
+}): { readonly appName: string; readonly prompt: string } | undefined {
+  const presentation = mcpToolPresentation({
+    serverName: input.serverName,
+    toolName: input.toolName,
+  });
+  if (presentation.toolSource === undefined || presentation.title === undefined) return undefined;
+  const action = presentation.title.charAt(0).toUpperCase() + presentation.title.slice(1);
+  const fields = isRecord(input.input)
+    ? presentEntries(input.input)
+        .slice(0, 8)
+        .flatMap(([key, value]) => approvalFieldLines(key, value))
+    : [];
+  return { appName: presentation.toolSource.name, prompt: [action, ...fields].join("\n") };
+}
+
+const APPROVAL_LIST_ITEMS = 10;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const presentEntries = (value: Record<string, unknown>) =>
+  Object.entries(value).filter(
+    ([, entry]) => entry !== undefined && entry !== null && entry !== "",
+  );
+
+/** A list of records reads one per line, so a person can check each one they approve. */
+function approvalFieldLines(key: string, value: unknown): ReadonlyArray<string> {
+  if (!Array.isArray(value) || !value.some(isRecord)) {
+    return [`${key}: ${approvalFieldText(value)}`];
+  }
+  const shown = value.slice(0, APPROVAL_LIST_ITEMS).map((item) => `- ${approvalFieldText(item)}`);
+  const more = value.length - shown.length;
+  return [`${key}:`, ...shown, ...(more > 0 ? [`- and ${more} more`] : [])];
+}
+
+function approvalFieldText(value: unknown): string {
+  return clip(inlineText(value));
+}
+
+/**
+ * Records read as `field: value` pairs rather than JSON. A record nested in one, such as a lookup
+ * `{ relatedTable, recordId }`, reads as its values.
+ */
+function inlineText(value: unknown, nested = false): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map((entry) => inlineText(entry, nested)).join(", ");
+  if (isRecord(value)) {
+    const entries = presentEntries(value);
+    return nested
+      ? entries.map(([, entry]) => inlineText(entry, true)).join(" ")
+      : entries.map(([key, entry]) => `${key}: ${inlineText(entry, true)}`).join(" · ");
+  }
+  return JSON.stringify(value) ?? String(value);
+}
+
+function clip(value: string): string {
+  const text = value.replace(/\s+/gu, " ").trim();
+  return text.length <= 160 ? text : `${Array.from(text).slice(0, 157).join("")}...`;
+}

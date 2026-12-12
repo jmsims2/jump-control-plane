@@ -1,13 +1,13 @@
 import * as Schema from "effect/Schema";
 
-import { IsoDateTime, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { IsoDateTime, ProjectId, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 /** Where a business record lives. Only Dynamics 365 (Dataverse) for now. */
 export const RecordSourceKind = Schema.Literals(["dynamics"]);
 export type RecordSourceKind = typeof RecordSourceKind.Type;
 
 /** The record types a thread can link to. */
-export const RecordEntity = Schema.Literals(["account", "opportunity"]);
+export const RecordEntity = Schema.Literals(["account", "contact", "opportunity"]);
 export type RecordEntity = typeof RecordEntity.Type;
 
 const RecordGuid = TrimmedNonEmptyString.check(
@@ -26,17 +26,52 @@ export type ThreadRecordKey = typeof ThreadRecordKey.Type;
 export const ThreadRecordLinkSource = Schema.Literals(["manual", "agent"]);
 export type ThreadRecordLinkSource = typeof ThreadRecordLinkSource.Type;
 
+/**
+ * Something the agent learned about a record's customer in a system other than the CRM, such as
+ * seats or attendance from Jump. It is as of when the agent reported it, not live.
+ */
+export const RecordFact = Schema.Struct({
+  label: TrimmedNonEmptyString.check(Schema.isMaxLength(40)),
+  value: TrimmedNonEmptyString.check(Schema.isMaxLength(120)),
+  /** The system it came from, such as "Jump" or "Snowflake". */
+  source: TrimmedNonEmptyString.check(Schema.isMaxLength(40)),
+});
+export type RecordFact = typeof RecordFact.Type;
+
+export const RecordFacts = Schema.Array(RecordFact).check(Schema.isMaxLength(6));
+
 export const ThreadRecordLink = Schema.Struct({
   ...ThreadRecordKey.fields,
   /** As the source named the record when it was linked; reading it gives the live state. */
   title: TrimmedNonEmptyString,
   linkedBy: ThreadRecordLinkSource,
   linkedAt: IsoDateTime,
+  /** What the thread says happens next with this record, such as "Call Dana Tuesday about seats". */
+  nextStep: Schema.optional(TrimmedNonEmptyString),
+  nextStepAt: Schema.optional(IsoDateTime),
+  facts: Schema.optional(RecordFacts),
+  factsAt: Schema.optional(IsoDateTime),
 });
 export type ThreadRecordLink = typeof ThreadRecordLink.Type;
 
 export function threadRecordKeyOf(key: ThreadRecordKey): string {
   return `${key.source}\u0000${key.host.trim().toLowerCase()}\u0000${key.entity}\u0000${key.id.trim().toLowerCase()}`;
+}
+
+export function recordFactsEqual(
+  left: ReadonlyArray<RecordFact>,
+  right: ReadonlyArray<RecordFact> | undefined,
+): boolean {
+  return (
+    right !== undefined &&
+    left.length === right.length &&
+    left.every(
+      (fact, index) =>
+        fact.label === right[index]?.label &&
+        fact.value === right[index]?.value &&
+        fact.source === right[index]?.source,
+    )
+  );
 }
 
 export function threadRecordKeysEqual(left: ThreadRecordKey, right: ThreadRecordKey): boolean {
@@ -58,10 +93,29 @@ export const RecordDetail = Schema.Struct({
   /** An opportunity's estimated close date, as an ISO date. */
   closeDate: Schema.optional(TrimmedNonEmptyString),
   amount: Schema.optional(TrimmedNonEmptyString),
-  /** The account an opportunity belongs to. */
-  account: Schema.optional(TrimmedNonEmptyString),
+  /** The customer an opportunity is for: a contact or an account. */
+  customer: Schema.optional(TrimmedNonEmptyString),
+  /** That customer's id, so an opportunity can be shown under its customer. */
+  customerId: Schema.optional(TrimmedNonEmptyString),
+  /** A contact's email, which is how the customer is found in other systems such as Jump. */
+  email: Schema.optional(TrimmedNonEmptyString),
+  /** When the record last changed in the source, as an ISO time. */
+  modifiedAt: Schema.optional(TrimmedNonEmptyString),
 });
 export type RecordDetail = typeof RecordDetail.Type;
+
+/** A record the signed-in user owns, with its live state. */
+export const OwnedRecord = Schema.Struct({
+  ...ThreadRecordKey.fields,
+  detail: RecordDetail,
+});
+export type OwnedRecord = typeof OwnedRecord.Type;
+
+/** The open opportunities and contacts the signed-in user owns in each connected CRM. */
+export const OwnedRecords = Schema.Struct({
+  records: Schema.Array(OwnedRecord),
+});
+export type OwnedRecords = typeof OwnedRecords.Type;
 
 export const RecordReadReason = Schema.Literals([
   "no-connector",
@@ -75,6 +129,88 @@ export class RecordReadError extends Schema.TaggedError<RecordReadError>()("Reco
   reason: RecordReadReason,
   detail: TrimmedNonEmptyString,
 }) {
+  override get message(): string {
+    return this.detail;
+  }
+}
+
+/** The sales plays a rep starts on a customer in one click. */
+export const RecordPlayId = Schema.Literals(["prep", "renewal", "seats", "followUp", "logCall"]);
+export type RecordPlayId = typeof RecordPlayId.Type;
+
+/** What the rep asks for: a play, their own question, or the next step a conversation left. */
+export const RecordPlayRequest = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("play"), play: RecordPlayId }),
+  Schema.Struct({
+    type: Schema.Literal("question"),
+    question: TrimmedNonEmptyString.check(Schema.isMaxLength(4_000)),
+  }),
+  Schema.Struct({ type: Schema.Literal("nextStep"), step: TrimmedNonEmptyString }),
+]);
+export type RecordPlayRequest = typeof RecordPlayRequest.Type;
+
+export const StartRecordPlayInput = Schema.Struct({
+  record: Schema.Struct({ ...ThreadRecordKey.fields, title: TrimmedNonEmptyString }),
+  /** The customer's name, as the rep sees it. */
+  customer: TrimmedNonEmptyString,
+  request: RecordPlayRequest,
+  /** Sends into this conversation; without it, a new conversation starts in `projectId`. */
+  threadId: Schema.optional(ThreadId),
+  projectId: ProjectId,
+});
+export type StartRecordPlayInput = typeof StartRecordPlayInput.Type;
+
+export const StartRecordPlayResult = Schema.Struct({ threadId: ThreadId });
+export type StartRecordPlayResult = typeof StartRecordPlayResult.Type;
+
+export const RecordPlayErrorReason = Schema.Literals(["no-model", "not-found", "failed"]);
+export type RecordPlayErrorReason = typeof RecordPlayErrorReason.Type;
+
+export class RecordPlayError extends Schema.TaggedError<RecordPlayError>()("RecordPlayError", {
+  reason: RecordPlayErrorReason,
+  detail: TrimmedNonEmptyString,
+}) {
+  override get message(): string {
+    return this.detail;
+  }
+}
+
+/**
+ * A customer the rep set aside, keyed by the record their row is worked through. With `until`
+ * it wakes then; without, it wakes on something new: a CRM change, the close date coming due,
+ * or new work in a conversation. Work that needs the rep always shows, snoozed or not.
+ */
+export const CustomerSnooze = Schema.Struct({
+  ...ThreadRecordKey.fields,
+  until: Schema.NullOr(IsoDateTime),
+  snoozedAt: IsoDateTime,
+});
+export type CustomerSnooze = typeof CustomerSnooze.Type;
+
+export const CustomerSnoozes = Schema.Struct({ snoozes: Schema.Array(CustomerSnooze) });
+export type CustomerSnoozes = typeof CustomerSnoozes.Type;
+
+const CustomerThreadIds = Schema.Array(ThreadId).check(Schema.isMaxLength(50));
+
+export const SnoozeCustomerInput = Schema.Struct({
+  record: ThreadRecordKey,
+  /** Null means done for now: until something new happens. */
+  until: Schema.NullOr(IsoDateTime),
+  /** The customer's conversations, snoozed with a timed snooze and woken with it. */
+  threadIds: CustomerThreadIds,
+});
+export type SnoozeCustomerInput = typeof SnoozeCustomerInput.Type;
+
+export const UnsnoozeCustomerInput = Schema.Struct({
+  record: ThreadRecordKey,
+  threadIds: CustomerThreadIds,
+});
+export type UnsnoozeCustomerInput = typeof UnsnoozeCustomerInput.Type;
+
+export class CustomerSnoozeError extends Schema.TaggedError<CustomerSnoozeError>()(
+  "CustomerSnoozeError",
+  { reason: Schema.Literals(["past", "failed"]), detail: TrimmedNonEmptyString },
+) {
   override get message(): string {
     return this.detail;
   }

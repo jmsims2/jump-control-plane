@@ -139,6 +139,16 @@ const knownRecords: Record<(typeof COMPOSER_CONTEXT_KINDS)[number], Record<strin
       { threadId: "thread-3", title: "review pr 413", environmentId: "environment-2" },
     ],
   },
+  "crm-record": {
+    ...base,
+    kind: "crm-record",
+    label: "Harbor Dental",
+    source: "dynamics",
+    host: "club.crm.dynamics.com",
+    entity: "opportunity",
+    id: "00000000-0000-4000-8000-000000000001",
+    title: "Harbor Dental — 2027 renewal",
+  },
 };
 
 describe("ComposerContextRecord", () => {

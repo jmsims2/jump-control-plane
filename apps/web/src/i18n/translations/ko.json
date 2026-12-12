@@ -1513,6 +1513,66 @@
       }
     ]
   ],
+  "ae9f6f3f8b96b6e9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated the customer ", ["count"], " time"],
+        "other": ["Updated the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "4608056fb25f43fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update the customer ", ["count"], " time"],
+        "other": ["Tried to update the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a74cde7c51537294": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Unlinked ", ["count"], " customer record"],
+        "other": ["Unlinked ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "3670c2de2b5b4176": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to unlink ", ["count"], " customer record"],
+        "other": ["Tried to unlink ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "5f92b33c9f55657e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked linked customers ", ["count"], " time"],
+        "other": ["Checked linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a0d22bc259cf0c88": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check linked customers ", ["count"], " time"],
+        "other": ["Tried to check linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
   "5c1b76d71d997bd9": [
     [
       "count",
@@ -6061,7 +6121,7 @@
   "68c3fc91482c027e": "닫기(Esc)",
   "9cf217639b7829ef": "기본 사이드바 전환",
   "5a5871ff4f304d82": ["기본 사이드바 전환(", ["shortcut"], ")"],
-  "3d57efc5e941cd4b": "스레드",
+  "9292cf7f01425544": "Work",
   "9ca05b5fe661652d": "참조 검색...",
   "ed84bc1fcb047d58": "원격에서 워크트리 시작",
   "abe09be0859888d6": "현재",
@@ -6279,6 +6339,7 @@
   "ca2d1b0ec390a5b5": "원격",
   "85d5e261e96d9d94": "현재 스레드",
   "c3d067503b300cdb": "제안",
+  "3d57efc5e941cd4b": "스레드",
   "ecba5df38e97ffdd": "프로젝트",
   "5c9546c1890c92e4": "설정",
   "12f9d264060c664a": "메시지 내",
@@ -6500,7 +6561,7 @@
   "1f3c5326013a2ef9": "시간",
   "fa0ad46087381b40": "일",
   "f6d726d56ccfbc87": "사용자 지정 다시 알림",
-  "0b2f3c24621a97aa": "다시 알림 설정된 스레드가 인박스로 돌아올 시점을 선택하세요.",
+  "772b2d16c5b1758d": "Choose when it comes back.",
   "698572b38331f588": "날짜 및 시간",
   "eb146ff3df3d7caf": "기간",
   "81af3d2f7e49ea5b": "날짜",
@@ -8733,9 +8794,6 @@
   "32f0bf2767460473": "앱 새로 고침",
   "636ff2633ab8e813": "기본 제공 프런트엔드 사용",
   "e1ee7933d7e81c9e": "오류 보고서",
-  "dc51ec5b41e61ba0": "홈",
-  "a1c2e064ead9e88d": "새 스레드를 시작할 수 없습니다",
-  "c9f0735ef91f895b": "프로젝트는 아직 사용할 수 있습니다. 초안을 다시 열어 보세요.",
   "b3036052b23a9f21": "링크를 열 수 없습니다",
   "967eb96bfc72256f": ["제공자를 설정하려면 ", ["label"], "을(를) 다시 연결하세요."],
   "e005ab50ede7a5e6": "제공자를 설정하려면 환경을 연결하세요.",
@@ -9114,13 +9172,6 @@
   "5ccdfad88d67abce": "스레드 탐색 경로",
   "e250dd3ecc9f364a": ["상위 스레드 열기: ", ["title"]],
   "8db02b98d4297404": [["title"], " 스레드 작업"],
-  "6776c8c65bce6d94": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "에서 새 스레드"
-  ],
   "618698958b0620de": [
     "연결된 환경을 통해 ",
     {
@@ -10539,6 +10590,8 @@
   "77dfbefcf82a7a2e": "권한 요청",
   "d59f43c16eeb635a": "앱 액세스 승인",
   "bc19acf16bc1916c": "앱 액세스 요청",
+  "afeb2c64568b12c8": ["Approve in ", ["system"]],
+  "c1e424b1544bf550": "세부 정보",
   "b7419ed1c775db7e": "제공자 프로세스가 종료되었습니다. 응답하려면 실행을 중단하거나 다시 시작하세요.",
   "d7dd8bda8962c48f": "붙여 넣은 텍스트",
   "799ec087e40f686e": "파일",
@@ -10583,6 +10636,7 @@
       }
     ]
   ],
+  "9c767681fa715f11": [["system"], " needs a sign-in."],
   "6c7a46304d5a10a9": ["사용량 한도에 도달했습니다. ", ["resetTime"], " 후에 다시 시도하세요."],
   "1879b8ed43369156": "사용량 한도에 도달했습니다.",
   "f6d3932712b66fe8": [["label"], ", 도구 호출 실패"],
@@ -10741,6 +10795,7 @@
   "f10b3c4292c41962": "지금 깨우기",
   "ed41217140d59b44": "초기화될 때까지 다시 알림",
   "114274f13a0c0d40": "이 컨텍스트는 더 이상 사용할 수 없습니다.",
+  "6e029ff7c2773afb": "Linked customer record in Dynamics 365",
   "d709f5b9ca38b7d9": "보내는 중…",
   "2209c5cc5fccb393": ["동영상 첨부 파일, ", ["label"], ", ", ["size"]],
   "a9a8ae7460482f89": ["파일 첨부, ", ["label"], ", ", ["size"]],
@@ -12632,7 +12687,6 @@
   "0275eb1124b6ad4a": "다음 차례",
   "8eacea665a81477b": "설정 안 됨",
   "2fd5c6bab62300f4": "업데이트",
-  "c1e424b1544bf550": "세부 정보",
   "5104a3fd52b9baa2": [["agent"], " 설정"],
   "263bbf1f89b24081": ["설치 중 · ", ["total"], "MB 중 ", ["downloaded"], "MB"],
   "dda722035074c27b": [["step"], "/", ["total"], "단계"],
@@ -14927,27 +14981,97 @@
     ]
   ],
   "095a31bac63ac346": "스레드 풀 리퀘스트를 업데이트할 수 없습니다",
+  "b0447d4eadc8baa9": ["Ask about ", ["customer"], "…"],
+  "9bab19edf5e3c014": ["Ask about ", ["customer"]],
+  "f8962773eb6a6afc": "Ask",
+  "b91e85be64992735": "New conversation",
+  "9a7730cd9063ead2": [
+    "Pick a play above, or ask anything about ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "5577217aff1e8a53": ["Snooze ", ["customer"]],
+  "fdae11abff20b42e": ["Put ", ["customer"], " back on my list"],
+  "106ba2468e592886": ["Mark ", ["customer"], " done for now"],
+  "9c16e727312441db": ["Snoozed · back in ", ["wake"]],
+  "a4a37da0314e4537": "Done for now",
+  "77cca38a9eae6f55": ["Conversations about ", ["customer"]],
   "8cdf3149e14f6e05": ["Open ", ["title"], " in Dynamics 365"],
-  "c52c405423b6c67a": ["And ", ["count"], " more conversations"],
-  "95268962ed490b16": "No accounts yet",
-  "5cdbf1eaf4068407": "When an agent works on a Dynamics 365 account or opportunity, it links the record to the conversation. Linked records gather here, with their latest stage, owner and value.",
-  "249892b2c4977a72": "Connect your CRM",
-  "9febdcda86dfb6ff": "Add the Dynamics 365 connector and sign in once.",
-  "76df0ab9ee5dfc35": "Ask about an account",
-  "a1778378525e9ef3": "Try “Prepare a renewal plan for the Contoso opportunity.”",
-  "465d3d308ed4d2ea": "Open in Dynamics",
+  "202ffba168a876be": "Open in Dynamics 365",
+  "be97acf3522c3226": ["as of ", ["date"]],
+  "e70d992b367e6415": "New",
+  "bf7762be32922c44": "Snooze",
+  "17ec665b2e1e43cf": "Back to my list",
+  "6cc068b47889c6a5": "Snooze",
+  "d4703b165d6e7c97": "사용자 지정…",
+  "ce1c404148c0838c": "Done for now",
+  "5efd19e681181369": "Today",
+  "0a6ef2973af3cfee": "What do you want to get done?",
+  "b72e8f72cbb9e9b3": "Start",
+  "53ebfba66889f219": "Sign in to Dynamics 365 to see the renewals and customers you own.",
+  "9c385c4bc9258fde": "Connect Dynamics 365 to see the renewals and customers you own, ranked by what needs you today.",
+  "563fd62571ba210d": "Couldn't reach Dynamics 365. Your renewals and customers show here once it answers.",
+  "b5ef5df2d3ec76aa": "Today",
+  "c1e8185e2bf92464": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " waiting on you · ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " in progress"
+  ],
+  "c4c003f393c8962c": "Start here",
+  "b5aa153b4e806509": "Nothing needs you right now. Ask for anything above.",
   "3e5d7fac7b93f612": "Open connectors",
-  "28f2abd3f0a994a1": "Start a conversation",
-  "ad2b959dbb4b69d4": "Opportunities",
-  "cb9651ff66500156": "Accounts",
-  "0ce89548bf9060d1": "Accounts",
+  "4a88c6d88276e26d": "New conversation",
+  "db76a1e794af250e": ["Back in ", ["wake"]],
+  "39e9a12ff80228e6": ["Snooze or set aside ", ["customer"]],
+  "969e62d21790a791": "Find anything",
+  "a0cc8907fa3f2f94": "Today",
+  "c4b3e7fad988dc91": "Waiting on you",
+  "a6d29efa24653a62": "Working on it",
+  "04f85da266e65284": "Up next",
+  "6505a8a437ae25da": "Other work",
+  "a1475806a5c1a806": "Snoozed",
+  "19ca2b9e9c066a0d": "Done for now",
+  "51103eeea5c49d5a": "Working…",
+  "446f6371394093a3": "Prep my call",
+  "0bdcb2be7a9ea766": "Renewal plan",
+  "b09728fac8426a97": "Find better seats",
+  "b0b38f6345c45582": "Draft follow-up",
+  "fd954618ccf89a59": "Log a call",
+  "069111d6f53046ea": [["customer"], " is done for now"],
+  "ec4c4fb42e2e9cd1": ["Snoozed ", ["customer"]],
+  "f2ae08731e431235": ["Snoozed ", ["customer"], " until ", ["when"]],
+  "abf392d100b8e380": "Undo",
+  "e2755dfe60235dc7": "Add a workspace first",
+  "8ad725baaf3fd228": "Conversations need a workspace to start in.",
+  "66174b317749db26": "Couldn't send that. Try again.",
   "7d4b366249c58887": "현재 상태를 보려면 설정에서 Dynamics 365에 로그인하세요",
   "17b0ff06e132de13": "Dynamics 365에서 더 이상 찾을 수 없음",
   "31be82dce880b5c6": "현재 상태를 보려면 설정에서 Dynamics 365 커넥터를 추가하세요",
   "0c89767fe656bf99": "Dynamics 365에 연결할 수 없음",
   "1cc9f2376fb34f55": "거래처",
+  "03b84726d742c089": "Contact",
   "8a725ef6b4fe42e9": "영업 기회",
   "8dfe9123f8274d27": [["date"], " 마감"],
+  "df86d0973b334280": "Needs your approval",
+  "05cc69253c973f86": "Needs your answer",
+  "d2bd89873c8e7758": "Stopped with an error",
+  "d993d859e266d013": "New result",
+  "ec709ceceab40c9a": "Back on your list",
+  "e119c885fb6743f5": ["Renewal was due ", ["days"], " days ago"],
+  "6ae9ddbc7b046e53": "Renewal closes today",
+  "87cc625bde2f6d16": "Renewal closes tomorrow",
+  "57cd03de0fb4d104": ["Renewal closes in ", ["days"], " days"],
+  "f2e22958e1cc1443": ["No contact in ", ["days"], " days"],
   "8ea93270a64cab1d": "프로젝트 내용 검색…",
   "3a69e037cacc240b": [["project"], "에서 파일 내용 검색"],
   "add8167a1410648f": "대/소문자 구분",
@@ -15979,7 +16103,6 @@
   "67e3377723770ded": "선택지",
   "5e38f7b8074332c7": ["옵션 ", ["number"], " 제거"],
   "3679cb3d5dfacae3": "기본 제공 모델에서 옵션 복사",
-  "d4703b165d6e7c97": "사용자 지정…",
   "a3ff891f04a7a07f": "선택지",
   "0eef76cf8ecee457": "선택지 추가",
   "ee21fef822c4f18b": "표시 이름",
@@ -17075,6 +17198,7 @@
   "c684ff9c409fc8c0": "클라이언트 시크릿",
   "2645be659a9140fb": "발급자(서버 자체가 아닌 경우)",
   "7cdd2d273988c65d": "토큰 엔드포인트(발급자 주소에 없는 경우)",
+  "52c1edf4febd297c": "Redirect URI, if the client has one registered",
   "ef9d2fa913e924e7": "이 MCP 서버는 더 이상 존재하지 않습니다.",
   "27b44316eab62b46": "서버 추가",
   "14870728295cd7d1": "Jump Control Plane에 이미 이 이름의 서버가 있습니다.",
@@ -20393,7 +20517,7 @@
   "c81c83a5c3a9afc6": "Your club's ticketing and fan data in Jump.",
   "1ccc5c9be17a6151": "Replace <jump-mcp-host> with your Jump MCP address, then sign in.",
   "99776988a7aba103": "Query your warehouse through a Snowflake-managed MCP server.",
-  "bc543d2bb08ee6f1": "Fill in your account and the database, schema and name of your MCP server object. Snowflake signs in with the client ID of an OAuth security integration.",
+  "d11203c431d9065e": "Fill in your account and the database, schema and name of your MCP server object. Snowflake signs in with the client ID and secret of an OAuth security integration (SYSTEM$SHOW_OAUTH_CLIENT_SECRETS shows them). Set the redirect URI to the integration's OAUTH_REDIRECT_URI.",
   "bde9207ab6439b2a": "Accounts, contacts, opportunities and tasks from Dataverse.",
   "c0ae8fb1e1736a2d": "Fill in your org, then the client ID of a Microsoft Entra app with Dataverse permissions and your tenant ID in the issuer.",
   "05156f01225a4f68": "Records and actions from a Salesforce hosted MCP server.",
@@ -20756,7 +20880,6 @@
   "2fbd421139ce3c29": "뒤로",
   "c4828c33d09ed09c": "앞으로",
   "818406534e658206": "Jump Control Plane home",
-  "2d7f2e154a3e0a3b": "Accounts",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -20806,6 +20929,13 @@
   "47b0ec14afc8d78e": ", 실패",
   "d65c42826207b5ea": ", 완료",
   "ed6d7d499e49f776": ", 작업 중",
+  "6776c8c65bce6d94": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "에서 새 스레드"
+  ],
   "2a75a0477e58f02c": ["프로젝트: ", ["projects"]],
   "a39800db88f2d5c6": [["project"], " 프로젝트 설정"],
   "e2d530b6975f1016": "제공자 업데이트 알림 닫기",

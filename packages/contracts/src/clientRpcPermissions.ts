@@ -49,6 +49,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.pullRequestsRequestReviewers]: AuthSourceControlWriteScope,
   [WS_METHODS.pullRequestsSetLabels]: AuthSourceControlWriteScope,
   [WS_METHODS.issuesCreate]: AuthSourceControlWriteScope,
+  // A play starts or continues a conversation, as sending a message does.
+  [WS_METHODS.recordsStartPlay]: AuthOrchestrationOperateScope,
+  [WS_METHODS.recordsSnooze]: AuthOrchestrationOperateScope,
+  [WS_METHODS.recordsUnsnooze]: AuthOrchestrationOperateScope,
   [WS_METHODS.issuesComment]: AuthSourceControlWriteScope,
   [WS_METHODS.issuesUpdate]: AuthSourceControlWriteScope,
   [WS_METHODS.issuesSetState]: AuthSourceControlWriteScope,

@@ -68,6 +68,7 @@ import {
   unlinkThreadPullRequest,
   unlinkThreadIssue,
   unlinkThreadRecord,
+  linkThreadRecord,
   unpinThread,
   unsettleThread,
   unsnoozeThread,
@@ -416,6 +417,12 @@ export function createThreadEnvironmentAtoms<R, E>(
     unlinkIssue: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:unlink-issue",
       execute: unlinkThreadIssue,
+      scheduler,
+      concurrency,
+    }),
+    linkRecord: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:link-record",
+      execute: linkThreadRecord,
       scheduler,
       concurrency,
     }),

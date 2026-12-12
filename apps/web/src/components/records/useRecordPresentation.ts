@@ -8,7 +8,7 @@ import {
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useGT, useLocale } from "gt-react";
-import { BuildingIcon, HandshakeIcon } from "lucide-react";
+import { BuildingIcon, HandshakeIcon, UserIcon } from "lucide-react";
 
 import { useEnvironmentQuery } from "~/state/query";
 import { recordEnvironment } from "~/state/records";
@@ -26,7 +26,10 @@ export function recordKeyOf(link: ThreadRecordKey): ThreadRecordKey {
 }
 
 /** A linked record as people see it: its live title, stage and details, or why they can't load. */
-export function useRecordPresentation(link: ThreadRecordLink, environmentId: EnvironmentId) {
+export function useRecordPresentation(
+  link: ThreadRecordKey & Pick<ThreadRecordLink, "title">,
+  environmentId: EnvironmentId,
+) {
   const gt = useGT();
   const locale = useLocale();
   const query = useEnvironmentQuery(
@@ -56,15 +59,29 @@ export function useRecordPresentation(link: ThreadRecordLink, environmentId: Env
     url:
       detail?.url ??
       `https://${link.host}/main.aspx?pagetype=entityrecord&etn=${link.entity}&id=${link.id}`,
-    Icon: link.entity === "account" ? BuildingIcon : HandshakeIcon,
+    Icon:
+      link.entity === "account"
+        ? BuildingIcon
+        : link.entity === "contact"
+          ? UserIcon
+          : HandshakeIcon,
     entityLabel:
       link.entity === "account"
         ? gt({ context: "CRM record type" })`Account`
-        : gt({ context: "CRM record type: a potential sale" })`Opportunity`,
+        : link.entity === "contact"
+          ? gt({ context: "CRM record type: a person" })`Contact`
+          : gt({ context: "CRM record type: a potential sale" })`Opportunity`,
     stage: detail?.stage ?? null,
     problem,
+    /** What the CRM says about the deal, for the customer card. */
+    dealFacts: [
+      detail?.stage?.name,
+      closeDate === undefined ? undefined : gt`Closes ${{ date: closeDate }}`,
+      detail?.amount,
+    ].filter((part): part is string => part !== undefined),
     meta: [
-      detail?.account,
+      detail?.customer,
+      detail?.email,
       detail?.owner,
       closeDate === undefined ? undefined : gt`Closes ${{ date: closeDate }}`,
       detail?.amount,

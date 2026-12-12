@@ -88,6 +88,7 @@ import {
   formatSearchToolLabel,
 } from "@t3tools/shared/toolActivityCopy";
 import { isHostPath } from "@t3tools/shared/path";
+import { integrationSources, type ToolSourceRef } from "./toolSources";
 
 export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
   if (entry.kind === "message") {
@@ -623,6 +624,8 @@ type MessagesTimelineRowContent =
       toolIcon?: WorkLogEntry["toolIcon"];
       /** The group's tool source, so a client can show an icon the provider didn't send. */
       toolSourceKey?: string;
+      /** Every connector the group used, so each system shows as a tag. */
+      toolSources?: ReadonlyArray<ToolSourceRef>;
       hasFailure: boolean;
     }
   | {
@@ -2412,6 +2415,9 @@ export function deriveMessagesTimelineRows(
             primarySourceIcon ??
             visibleGroupedEntries.findLast((entry) => entry.toolIcon !== undefined)?.toolIcon;
           const latestToolEntry = visibleGroupedEntries.findLast(workLogEntryIsToolLike);
+          const groupSources = integrationSources(
+            visibleGroupedEntries.map((entry) => entry.toolSource),
+          );
           const singleEntry =
             visibleGroupedEntries.length === 1 ? (visibleGroupedEntries[0] ?? null) : null;
           nextRows.push({
@@ -2431,6 +2437,7 @@ export function deriveMessagesTimelineRows(
             ...(groupToolSurface ? { toolSurface: groupToolSurface } : {}),
             ...(groupToolIcon ? { toolIcon: groupToolIcon } : {}),
             ...(primarySourceKey ? { toolSourceKey: primarySourceKey } : {}),
+            ...(groupSources.length > 0 ? { toolSources: groupSources } : {}),
             hasFailure:
               latestToolEntry !== undefined &&
               workEntryDisplayIndicatesToolFailure(latestToolEntry),

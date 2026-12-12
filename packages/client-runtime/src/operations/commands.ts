@@ -1382,6 +1382,20 @@ export const unlinkThreadIssue = Effect.fn("EnvironmentCommands.unlinkThreadIssu
     commandId: yield* allocateCommandId(input),
   });
 });
+export type LinkThreadRecordInput = Omit<
+  Extract<OrchestrationV2Command, { type: "thread.record.link" }>,
+  "type" | "commandId"
+> &
+  CommandMetadata;
+export const linkThreadRecord = Effect.fn("EnvironmentCommands.linkThreadRecord")(function* (
+  input: LinkThreadRecordInput,
+) {
+  return yield* dispatch({
+    ...input,
+    type: "thread.record.link",
+    commandId: yield* allocateCommandId(input),
+  });
+});
 export type UnlinkThreadRecordInput = Omit<
   Extract<OrchestrationV2Command, { type: "thread.record.unlink" }>,
   "type" | "commandId"

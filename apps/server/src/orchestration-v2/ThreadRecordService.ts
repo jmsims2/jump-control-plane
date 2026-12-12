@@ -7,6 +7,8 @@
  */
 import {
   CommandId,
+  recordFactsEqual,
+  type RecordFact,
   threadRecordKeysEqual,
   type ThreadId,
   type ThreadRecordKey,
@@ -24,12 +26,14 @@ export interface LinkThreadRecordInput {
   readonly key: ThreadRecordKey;
   readonly title: string;
   readonly linkedBy: ThreadRecordLinkSource;
+  readonly nextStep?: string;
+  readonly facts?: ReadonlyArray<RecordFact>;
 }
 
 export class ThreadRecordService extends Context.Service<
   ThreadRecordService,
   {
-    /** Linking a linked record is a no-op. */
+    /** Linking a linked record only replaces its next step and facts, when given. */
     readonly link: (
       input: LinkThreadRecordInput,
     ) => Effect.Effect<{ readonly alreadyLinked: boolean }, Orchestrator.OrchestratorV2Error>;
@@ -50,18 +54,23 @@ const make = Effect.gen(function* () {
       Effect.map((uuid) => CommandId.make(`server:thread-record-${tag}:${threadId}:${uuid}`)),
     );
 
-  const isLinked = (threadId: ThreadId, key: ThreadRecordKey) =>
+  const linkOf = (threadId: ThreadId, key: ThreadRecordKey) =>
     orchestrator
       .getThreadShell(threadId)
       .pipe(
-        Effect.map(
-          (thread) => thread?.records?.some((link) => threadRecordKeysEqual(link, key)) === true,
-        ),
+        Effect.map((thread) => thread?.records?.find((link) => threadRecordKeysEqual(link, key))),
       );
+  const isLinked = (threadId: ThreadId, key: ThreadRecordKey) =>
+    linkOf(threadId, key).pipe(Effect.map((link) => link !== undefined));
 
   const link: ThreadRecordService["Service"]["link"] = Effect.fn("ThreadRecordService.link")(
     function* (input) {
-      if (yield* isLinked(input.threadId, input.key)) return { alreadyLinked: true };
+      const existing = yield* linkOf(input.threadId, input.key);
+      const alreadyLinked = existing !== undefined;
+      const stepChanged = input.nextStep !== undefined && input.nextStep !== existing?.nextStep;
+      const factsChanged =
+        input.facts !== undefined && !recordFactsEqual(input.facts, existing?.facts);
+      if (alreadyLinked && !stepChanged && !factsChanged) return { alreadyLinked };
       yield* orchestrator.dispatch({
         type: "thread.record.link",
         commandId: yield* commandId("link", input.threadId),
@@ -69,8 +78,10 @@ const make = Effect.gen(function* () {
         ...input.key,
         title: input.title,
         linkedBy: input.linkedBy,
+        ...(input.nextStep === undefined ? {} : { nextStep: input.nextStep }),
+        ...(input.facts === undefined ? {} : { facts: input.facts }),
       });
-      return { alreadyLinked: false };
+      return { alreadyLinked };
     },
   );
 

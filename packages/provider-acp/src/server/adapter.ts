@@ -89,7 +89,10 @@ import {
 import { viewedImagePreviewPath } from "@t3tools/shared/mediaPreview";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import { makeAcpMcpOverAcpBridge, type AcpMcpOverAcpBridge } from "./mcpOverAcpBridge.ts";
-import { mcpToolPresentation } from "@t3tools/provider-core/server/mcpToolPresentation";
+import {
+  mcpConnectorApproval,
+  mcpToolPresentation,
+} from "@t3tools/provider-core/server/mcpToolPresentation";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import {
@@ -8509,7 +8512,17 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           const now = yield* DateTime.now;
           const nodeId = idAllocator.derive.approvalNode({ requestId });
           const requestKind = presentation?.requestKind ?? providerRequestKind(parsed.kind);
-          const prompt = presentation?.prompt ?? parsed.detail;
+          const mcpIdentity =
+            parsed.toolCall === undefined ? undefined : extractMcpToolCallIdentity(parsed.toolCall);
+          const connector =
+            mcpIdentity === undefined
+              ? undefined
+              : mcpConnectorApproval({
+                  serverName: mcpIdentity.server,
+                  toolName: mcpIdentity.tool,
+                  input: mcpIdentity.input ?? acpMcpArguments(parsed.toolCall?.data.rawInput),
+                });
+          const prompt = presentation?.prompt ?? connector?.prompt ?? parsed.detail;
           const nativeItemRef = { driver, nativeId: nativeRequestId, strength: "weak" as const };
           const ordinal = yield* resolveItemOrdinal(
             context,
@@ -8565,6 +8578,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             requestId,
             requestKind,
             ...(prompt === undefined ? {} : { prompt }),
+            ...(connector === undefined ? {} : { appName: connector.appName }),
             ...(approvalOptions === undefined ? {} : { options: approvalOptions }),
           };
           yield* Ref.update(pendingRuntimeRequests, (current) => {
@@ -14006,3 +14020,13 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
     ),
   });
 });
+
+/** The tool's own arguments in an ACP MCP call's rawInput, without the server and tool names. */
+function acpMcpArguments(rawInput: unknown): unknown {
+  if (typeof rawInput !== "object" || rawInput === null || Array.isArray(rawInput)) return rawInput;
+  const nested = Reflect.get(rawInput, "arguments");
+  if (typeof nested === "object" && nested !== null) return nested;
+  return Object.fromEntries(
+    Object.entries(rawInput).filter(([key]) => key !== "server" && key !== "tool"),
+  );
+}
