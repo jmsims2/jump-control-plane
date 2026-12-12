@@ -73,6 +73,7 @@ import {
 import { readLoginShellVariables } from "../os-jank.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
+import { dynamicsHostOf } from "../record/dynamicsHost.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
 import {
@@ -765,6 +766,11 @@ export const layerWithOptions = (
               "pull-requests",
               "issues",
             ]);
+            // Record tools cost every agent context, so only threads that can reach a CRM get them.
+            const recordsAvailable = tools.servers.some(
+              (server) => dynamicsHostOf(server) !== undefined,
+            );
+            if (recordsAvailable) capabilities.add("records");
             if (browserToolsAvailable) capabilities.add("preview");
             if (deviceToolsAvailable) capabilities.add("device");
             const backgroundWait = yield* registry.get(providerInstanceId).pipe(
@@ -800,6 +806,7 @@ export const layerWithOptions = (
                 resolved.thread.providerInstanceId === providerInstanceId &&
                 resolved.capabilities.has("preview") === browserToolsAvailable &&
                 resolved.capabilities.has("device") === deviceToolsAvailable &&
+                resolved.capabilities.has("records") === recordsAvailable &&
                 // A failed capability read cannot tell that the live credential is wrong.
                 (Option.isNone(backgroundWait) ||
                   resolved.capabilities.has("background-wait") === backgroundWait.value) &&

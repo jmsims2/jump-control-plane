@@ -10918,6 +10918,16 @@
   ],
   "159ddd0d146a0f22": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter. Klicka för att sluta.",
   "1cbc8b5db51b4c77": "Merga",
+  "1cc9f2376fb34f55": "Konto",
+  "8a725ef6b4fe42e9": "Affärsmöjlighet",
+  "7d4b366249c58887": "Logga in på Dynamics 365 i Inställningar för att se aktuellt läge",
+  "17b0ff06e132de13": "Finns inte längre i Dynamics 365",
+  "31be82dce880b5c6": "Lägg till Dynamics 365-anslutningen i Inställningar för att se aktuellt läge",
+  "0c89767fe656bf99": "Kunde inte nå Dynamics 365",
+  "8dfe9123f8274d27": ["Avslut ", ["date"]],
+  "69947225a916e943": [["entity"], ": ", ["title"], ". Öppna i Dynamics 365."],
+  "20522619191f214d": ["Koppla bort ", ["title"], " från den här tråden"],
+  "5a33c5e987d76f57": "Ta bort länken från den här tråden",
   "9f6da3c4955bdd3a": "Inte påbörjad",
   "8e87a705b94895b2": "Pågår",
   "923f23c203c37117": "Uppgifter",
@@ -11547,6 +11557,7 @@
   "782f53e41d8cb118": "Full åtkomst",
   "6420d1b544e25bc0": "Tillåt kommandon och ändringar utan att fråga.",
   "f3e628efe079a3fc": [["organization"], " begränsar trådar till ", ["mode"], "."],
+  "80508d99e14ee706": "Affärsposter",
   "cbe29abb29b7b6e7": "Miljö och worktree",
   "4a5b2fa42b4f00e5": "Gren och pull request",
   "aa3c0b142e86e0b7": "Ändringar",
@@ -15305,7 +15316,6 @@
       }
     ]
   ],
-  "5a33c5e987d76f57": "Ta bort länken från den här tråden",
   "571dc3b42c0c2dfc": "Länka till den här tråden",
   "50dad6540af5b344": [
     "Länka",
