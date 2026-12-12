@@ -30,7 +30,7 @@ const dependencies = [
 export const RecordTargetInput = Schema.Struct({
   entity: RecordEntity.annotate({ description: "The Dynamics 365 table the record is in." }),
   id: TrimmedNonEmptyString.annotate({
-    description: "The record's GUID, such as an accountid or opportunityid.",
+    description: "The record's GUID, such as a contactid or opportunityid.",
   }),
   host: Schema.optional(
     TrimmedNonEmptyString.annotate({
@@ -67,7 +67,7 @@ export class RecordInvalidIdError extends Schema.TaggedError<RecordInvalidIdErro
   { id: Schema.String },
 ) {
   override get message(): string {
-    return `${this.id} is not a record GUID. Pass the record's id, such as an accountid.`;
+    return `${this.id} is not a record GUID. Pass the record's id, such as a contactid.`;
   }
 }
 
@@ -125,7 +125,7 @@ export type ListThreadRecordsResult = typeof ListThreadRecordsResult.Type;
 
 const LinkRecordTool = Tool.make("link_record", {
   description:
-    "Link a Dynamics 365 account or opportunity to a thread so T3 Code shows its stage, owner and close date beside the thread and on the user's Accounts page. Link the records a thread is about. When the work leaves a next step for the user, call it again with nextStep to show it on the account. When you looked the customer up in another system, such as Jump or the warehouse, also pass facts: what the user should see at a glance, such as seats, attendance and spend, each with its source.",
+    "Link a Dynamics 365 contact, account or opportunity to a thread so T3 Code shows its stage, owner and close date beside the thread and on the user's Accounts page. Link the records a thread is about. When the work leaves a next step for the user, call it again with nextStep to show it on the customer. When you looked the customer up in another system, such as Jump or the warehouse, also pass facts: what the user should see at a glance, such as seats, attendance and spend, each with its source.",
   parameters: Schema.Struct({
     ...RecordTargetInput.fields,
     nextStep: Schema.optional(

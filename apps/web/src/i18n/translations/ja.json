@@ -15076,9 +15076,9 @@
   "5efd19e681181369": "Today",
   "0a6ef2973af3cfee": "What do you want to get done?",
   "b72e8f72cbb9e9b3": "Start",
-  "81688cb227070f76": "Sign in to Dynamics 365 to see the renewals and accounts you own.",
-  "f80ed8068c23b75a": "Connect Dynamics 365 to see the renewals and accounts you own, ranked by what needs you today.",
-  "841f9a43a792684a": "Couldn't reach Dynamics 365. Your renewals and accounts show here once it answers.",
+  "53ebfba66889f219": "Sign in to Dynamics 365 to see the renewals and customers you own.",
+  "9c385c4bc9258fde": "Connect Dynamics 365 to see the renewals and customers you own, ranked by what needs you today.",
+  "563fd62571ba210d": "Couldn't reach Dynamics 365. Your renewals and customers show here once it answers.",
   "b5ef5df2d3ec76aa": "Today",
   "c1e8185e2bf92464": [
     {
@@ -15116,6 +15116,7 @@
   "31be82dce880b5c6": "現在の状態を見るには、設定で Dynamics 365 コネクタを追加してください",
   "0c89767fe656bf99": "Dynamics 365 に接続できませんでした",
   "1cc9f2376fb34f55": "取引先企業",
+  "03b84726d742c089": "Contact",
   "8a725ef6b4fe42e9": "営業案件",
   "8dfe9123f8274d27": [["date"], " に成約予定"],
   "df86d0973b334280": "Needs your approval",

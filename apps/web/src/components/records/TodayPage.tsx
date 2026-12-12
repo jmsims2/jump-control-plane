@@ -191,10 +191,10 @@ function ConnectorNotice({ failure }: { failure: RecordReadError }) {
   const gt = useGT();
   const text =
     failure.reason === "signed-out"
-      ? gt`Sign in to Dynamics 365 to see the renewals and accounts you own.`
+      ? gt`Sign in to Dynamics 365 to see the renewals and customers you own.`
       : failure.reason === "no-connector"
-        ? gt`Connect Dynamics 365 to see the renewals and accounts you own, ranked by what needs you today.`
-        : gt`Couldn't reach Dynamics 365. Your renewals and accounts show here once it answers.`;
+        ? gt`Connect Dynamics 365 to see the renewals and customers you own, ranked by what needs you today.`
+        : gt`Couldn't reach Dynamics 365. Your renewals and customers show here once it answers.`;
   return (
     <div className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
       <PlugIcon aria-hidden className="size-4 shrink-0" />

@@ -35,12 +35,12 @@ function opportunity(n: number, detail: Partial<OwnedRecord["detail"]> = {}): Ow
   };
 }
 
-function account(n: number, detail: Partial<OwnedRecord["detail"]> = {}): OwnedRecord {
+function contact(n: number, detail: Partial<OwnedRecord["detail"]> = {}): OwnedRecord {
   return {
     ...opportunity(n, detail),
-    entity: "account",
+    entity: "contact",
     detail: {
-      title: `Account ${n}`,
+      title: `Contact ${n}`,
       url: "https://example.test",
       modifiedAt: "2026-12-10T00:00:00Z",
       ...detail,
@@ -114,9 +114,9 @@ describe("buildWorkList", () => {
     });
   });
 
-  it("gathers an account's conversations, next step and facts onto its opportunity", () => {
-    const customer = account(10);
-    const renewal = opportunity(11, { accountId: customer.id, closeDate: "2027-05-01" });
+  it("gathers a contact's conversations, next step and facts onto its opportunity", () => {
+    const customer = contact(10);
+    const renewal = opportunity(11, { customerId: customer.id, closeDate: "2027-05-01" });
     const list = build(
       [customer, renewal],
       [

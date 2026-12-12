@@ -47,7 +47,7 @@ export interface WorkItem {
   readonly record: ThreadRecordKey & { readonly title: string };
   /** The CRM's state when the rep owns the record; linked-only records read it on demand. */
   readonly detail: RecordDetail | null;
-  /** Threads on this record, or on its account and the account's other opportunities. */
+  /** Threads on this record, or on its customer and the customer's other opportunities. */
   readonly threads: ReadonlyArray<WorkThread>;
   readonly nextStep: WorkNextStep | null;
   readonly facts: WorkFacts | null;
@@ -129,12 +129,12 @@ function workThreadOf(
   };
 }
 
-/** Threads and opportunities group under their account: one place per customer. */
+/** Threads and opportunities group under their customer, a contact or an account: one place per customer. */
 function groupKeyOf(key: ThreadRecordKey, detail: RecordDetail | null): string {
-  const accountId = key.entity === "account" ? key.id : detail?.accountId;
-  return accountId === undefined
+  const customerId = key.entity === "opportunity" ? detail?.customerId : key.id;
+  return customerId === undefined
     ? threadRecordKeyOf(key)
-    : `${key.host.toLowerCase()}\u0000${accountId.toLowerCase()}`;
+    : `${key.host.toLowerCase()}\u0000${customerId.toLowerCase()}`;
 }
 
 const later = (left: string | null, right: string | null) =>
@@ -215,7 +215,7 @@ export function buildWorkList(input: {
       lastActivityAt: later(detail?.modifiedAt ?? null, threads[0]?.updatedAt ?? null),
     });
   }
-  return rankWorkList(dedupeAccounts(items), input.now);
+  return rankWorkList(dedupeCustomers(items), input.now);
 }
 
 function nextStepOf(link: ThreadRecordLink, threadTitle: string): WorkNextStep | null {
@@ -228,25 +228,25 @@ function factsOf(link: ThreadRecordLink): WorkFacts | null {
   return { items: link.facts, at: link.factsAt ?? link.linkedAt };
 }
 
-/** An account with an open opportunity is worked through the opportunity, so it isn't listed twice. */
-function dedupeAccounts(items: ReadonlyArray<WorkItem>): ReadonlyArray<WorkItem> {
-  const accountsWithOpportunities = new Set(
+/** A customer with an open opportunity is worked through the opportunity, so it isn't listed twice. */
+function dedupeCustomers(items: ReadonlyArray<WorkItem>): ReadonlyArray<WorkItem> {
+  const customersWithOpportunities = new Set(
     items.flatMap((item) =>
-      item.record.entity === "opportunity" && item.detail?.accountId
-        ? [`${item.record.host}\u0000${item.detail.accountId}`]
+      item.record.entity === "opportunity" && item.detail?.customerId
+        ? [`${item.record.host}\u0000${item.detail.customerId}`]
         : [],
     ),
   );
   return items.filter(
     (item) =>
-      item.record.entity !== "account" ||
-      !accountsWithOpportunities.has(`${item.record.host}\u0000${item.record.id}`),
+      item.record.entity === "opportunity" ||
+      !customersWithOpportunities.has(`${item.record.host}\u0000${item.record.id}`),
   );
 }
 
 /** The customer's name, which leads everywhere: reps think in customers, not CRM records. */
 export function customerOf(item: Pick<WorkItem, "record" | "detail">): string {
-  return item.detail?.account ?? item.record.title;
+  return item.detail?.customer ?? item.record.title;
 }
 
 /** The one reason this customer needs the rep now, most pressing first. */

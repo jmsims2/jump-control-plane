@@ -30,7 +30,7 @@ export class RecordService extends Context.Service<
   RecordService,
   {
     readonly read: (key: ThreadRecordKey) => Effect.Effect<RecordDetail, RecordReadError>;
-    /** Open opportunities and accounts the signed-in user owns, in every Dynamics connector. */
+    /** Open opportunities and contacts the signed-in user owns, in every Dynamics connector. */
     readonly owned: Effect.Effect<ReadonlyArray<OwnedRecord>, RecordReadError>;
     /** The host of the only Dynamics connector, for callers that name none. */
     readonly defaultHost: Effect.Effect<string, RecordReadError>;
@@ -42,10 +42,14 @@ const FORMATTED = "@OData.Community.Display.V1.FormattedValue";
 
 const ENTITY_QUERY: Record<RecordEntity, { readonly set: string; readonly select: string }> = {
   account: { set: "accounts", select: "accountid,name,_ownerid_value,modifiedon" },
+  contact: {
+    set: "contacts",
+    select: "contactid,fullname,emailaddress1,_ownerid_value,modifiedon",
+  },
   opportunity: {
     set: "opportunities",
     select:
-      "opportunityid,name,stepname,statecode,estimatedclosedate,estimatedvalue,_ownerid_value,_parentaccountid_value,modifiedon",
+      "opportunityid,name,stepname,statecode,estimatedclosedate,estimatedvalue,_ownerid_value,_customerid_value,modifiedon",
   },
 };
 
@@ -55,6 +59,7 @@ const OWNED_LIMIT = 200;
 
 const ID_FIELD: Record<RecordEntity, string> = {
   account: "accountid",
+  contact: "contactid",
   opportunity: "opportunityid",
 };
 
@@ -78,21 +83,28 @@ export function recordDetailOf(
   key: ThreadRecordKey,
   row: Readonly<Record<string, unknown>>,
 ): RecordDetail | undefined {
-  const title = text(row, "name");
+  const title = text(row, key.entity === "contact" ? "fullname" : "name");
   if (title === undefined) return undefined;
   const owner = text(row, `_ownerid_value${FORMATTED}`);
   const modifiedAt = text(row, "modifiedon");
   const url = `https://${key.host}/main.aspx?pagetype=entityrecord&etn=${key.entity}&id=${key.id}`;
-  if (key.entity === "account") {
-    return { title, url, ...(owner ? { owner } : {}), ...(modifiedAt ? { modifiedAt } : {}) };
+  if (key.entity !== "opportunity") {
+    const email = key.entity === "contact" ? text(row, "emailaddress1") : undefined;
+    return {
+      title,
+      url,
+      ...(owner ? { owner } : {}),
+      ...(email ? { email } : {}),
+      ...(modifiedAt ? { modifiedAt } : {}),
+    };
   }
   const state = row["statecode"];
   const category = typeof state === "number" ? STATE_CATEGORY[state] : undefined;
   const stageName = text(row, "stepname") ?? text(row, `statecode${FORMATTED}`);
   const closeDate = text(row, "estimatedclosedate");
   const amount = text(row, `estimatedvalue${FORMATTED}`);
-  const account = text(row, `_parentaccountid_value${FORMATTED}`);
-  const accountId = text(row, "_parentaccountid_value")?.toLowerCase();
+  const customer = text(row, `_customerid_value${FORMATTED}`);
+  const customerId = text(row, "_customerid_value")?.toLowerCase();
   return {
     title,
     url,
@@ -100,8 +112,8 @@ export function recordDetailOf(
     ...(stageName && category ? { stage: { name: stageName, category } } : {}),
     ...(closeDate ? { closeDate } : {}),
     ...(amount ? { amount } : {}),
-    ...(account ? { account } : {}),
-    ...(accountId ? { accountId } : {}),
+    ...(customer ? { customer } : {}),
+    ...(customerId ? { customerId } : {}),
     ...(modifiedAt ? { modifiedAt } : {}),
   };
 }
@@ -196,11 +208,11 @@ const make = Effect.gen(function* () {
     if (Option.isNone(me) || !GUID.test(me.value.UserId)) {
       return yield* failure("unreachable", `Dynamics 365 answered ${who.status}.`);
     }
-    const filters: Record<RecordEntity, string> = {
+    const filters = {
       opportunity: `_ownerid_value eq ${me.value.UserId} and statecode eq 0&$orderby=estimatedclosedate asc`,
-      account: `_ownerid_value eq ${me.value.UserId} and statecode eq 0&$orderby=modifiedon desc`,
+      contact: `_ownerid_value eq ${me.value.UserId} and statecode eq 0&$orderby=modifiedon desc`,
     };
-    const entities: ReadonlyArray<RecordEntity> = ["opportunity", "account"];
+    const entities = ["opportunity", "contact"] as const;
     const lists = yield* Effect.forEach(
       entities,
       (entity) =>

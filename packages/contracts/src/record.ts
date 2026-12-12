@@ -7,7 +7,7 @@ export const RecordSourceKind = Schema.Literals(["dynamics"]);
 export type RecordSourceKind = typeof RecordSourceKind.Type;
 
 /** The record types a thread can link to. */
-export const RecordEntity = Schema.Literals(["account", "opportunity"]);
+export const RecordEntity = Schema.Literals(["account", "contact", "opportunity"]);
 export type RecordEntity = typeof RecordEntity.Type;
 
 const RecordGuid = TrimmedNonEmptyString.check(
@@ -93,10 +93,12 @@ export const RecordDetail = Schema.Struct({
   /** An opportunity's estimated close date, as an ISO date. */
   closeDate: Schema.optional(TrimmedNonEmptyString),
   amount: Schema.optional(TrimmedNonEmptyString),
-  /** The account an opportunity belongs to. */
-  account: Schema.optional(TrimmedNonEmptyString),
-  /** That account's id, so an opportunity can be shown under its account. */
-  accountId: Schema.optional(TrimmedNonEmptyString),
+  /** The customer an opportunity is for: a contact or an account. */
+  customer: Schema.optional(TrimmedNonEmptyString),
+  /** That customer's id, so an opportunity can be shown under its customer. */
+  customerId: Schema.optional(TrimmedNonEmptyString),
+  /** A contact's email, which is how the customer is found in other systems such as Jump. */
+  email: Schema.optional(TrimmedNonEmptyString),
   /** When the record last changed in the source, as an ISO time. */
   modifiedAt: Schema.optional(TrimmedNonEmptyString),
 });
@@ -109,7 +111,7 @@ export const OwnedRecord = Schema.Struct({
 });
 export type OwnedRecord = typeof OwnedRecord.Type;
 
-/** The open opportunities and accounts the signed-in user owns in each connected CRM. */
+/** The open opportunities and contacts the signed-in user owns in each connected CRM. */
 export const OwnedRecords = Schema.Struct({
   records: Schema.Array(OwnedRecord),
 });

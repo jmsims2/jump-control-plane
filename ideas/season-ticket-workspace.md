@@ -18,15 +18,16 @@ A season-ticket account executive's day starts from their book of business: rene
 ## Decisions
 
 - **Dynamics is the list and Jump is the depth.** The CRM knows who owns which customer and when each renewal closes, so it drives the worklist. Jump has events, inventory, offers, orders, payment plans and fan history, but no renewal or season-plan record and no suite tool. Plays tell the agent to pull Jump data each time.
-- **Facts are what the agent reported, with source and date.** The agent already looks the customer up in Jump and the warehouse during a play, so it reports what it found through `link_record`, and the card shows each fact under its system with an "as of" date. This avoids building an account-to-fan mapping before we know which systems a club uses. The tool tells the agent to leave out what it did not find.
+- **Facts are what the agent reported, with source and date.** The agent already looks the customer up in Jump and the warehouse during a play, so it reports what it found through `link_record`, and the card shows each fact under its system with an "as of" date. The tool tells the agent to leave out what it did not find.
 - **A renewal is an open opportunity.** The opportunity's close date is the renewal deadline, and its value is the plan value.
+- **A customer is a contact.** Season-ticket holders are people, and clubs already keep them as contacts. A contact's email is how the agent finds the same fan in Jump, so no separate mapping is needed. An opportunity groups under its customer (`customerid`), whether that is a contact or an account.
 - **One rail, not a sidebar plus a page column.** The rail lists work items, not threads or records, so other personas can add their own kinds of item later without another column. A customer with no conversation opens a start page with its plays and an ask box.
 - **A customer's conversations stay separate threads.** Thread groups would fit, but they are a Labs setting. Record links already gather a customer's conversations.
 - **A play starts on the project's default model,** else the first ready provider's default. It never inherits a model from another conversation.
 
 ## Not yet
 
-- **Facts without a conversation.** Facts appear only once an agent has worked the customer. Showing them up front needs a mapping from a Dynamics account to a Jump fan, such as a Jump fan ID on the account, or a match by email.
+- **Facts without a conversation.** Facts appear only once an agent has worked the customer. Showing them up front means reading Jump by the contact's email when the rail loads.
 - **An eval for `facts`.** The MCP tool-use eval does not cover the records tools or third-party connectors yet.
 - **Approvals on plays.** Plays run in the project's default runtime mode, which is full access, so approval cards rarely appear.
 - **An MCP tool for plays,** so agents and scheduled tasks can start one. The server service is ready for it.
