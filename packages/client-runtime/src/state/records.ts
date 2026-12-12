@@ -14,5 +14,11 @@ export function createRecordEnvironmentAtoms<R, E>(
       tag: WS_METHODS.recordsDetail,
       staleTimeMs: 60_000,
     }),
+    /** The open opportunities and accounts the signed-in user owns in the CRM. */
+    owned: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:records:owned",
+      tag: WS_METHODS.recordsOwned,
+      staleTimeMs: 5 * 60_000,
+    }),
   };
 }

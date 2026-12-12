@@ -15003,20 +15003,91 @@
     ]
   ],
   "095a31bac63ac346": "スレッドのプルリクエストを更新できません",
+  "df86d0973b334280": "Needs your approval",
+  "05cc69253c973f86": "Needs your answer",
+  "d2bd89873c8e7758": "Stopped with an error",
+  "d993d859e266d013": "New result",
+  "e119c885fb6743f5": ["Renewal was due ", ["days"], " days ago"],
+  "6ae9ddbc7b046e53": "Renewal closes today",
+  "87cc625bde2f6d16": "Renewal closes tomorrow",
+  "57cd03de0fb4d104": ["Renewal closes in ", ["days"], " days"],
+  "f2e22958e1cc1443": ["No contact in ", ["days"], " days"],
+  "66174b317749db26": "Couldn't send that. Try again.",
+  "e2755dfe60235dc7": "Add a workspace first",
+  "8ad725baaf3fd228": "Conversations need a workspace to start in.",
+  "2aaf4a851eac4a73": "All accounts",
   "8cdf3149e14f6e05": ["Open ", ["title"], " in Dynamics 365"],
-  "c52c405423b6c67a": ["And ", ["count"], " more conversations"],
-  "95268962ed490b16": "No accounts yet",
-  "5cdbf1eaf4068407": "When an agent works on a Dynamics 365 account or opportunity, it links the record to the conversation. Linked records gather here, with their latest stage, owner and value.",
+  "202ffba168a876be": "Open in Dynamics 365",
+  "77cca38a9eae6f55": ["Conversations about ", ["customer"]],
+  "b0447d4eadc8baa9": ["Ask about ", ["customer"], "…"],
+  "9bab19edf5e3c014": ["Ask about ", ["customer"]],
+  "f8962773eb6a6afc": "Ask",
+  "81688cb227070f76": "Sign in to Dynamics 365 to see the renewals and accounts you own.",
+  "841f9a43a792684a": "Couldn't reach Dynamics 365. Your renewals and accounts show here once it answers.",
+  "f80ed8068c23b75a": "Connect Dynamics 365 to see the renewals and accounts you own, ranked by what needs you today.",
+  "f4cf271fc1608971": "You don't own any open renewals or accounts in Dynamics 365 yet.",
+  "642b0df1a976af07": "Your book of business",
   "249892b2c4977a72": "Connect your CRM",
   "9febdcda86dfb6ff": "Add the Dynamics 365 connector and sign in once.",
   "76df0ab9ee5dfc35": "Ask about an account",
-  "a1778378525e9ef3": "Try “Prepare a renewal plan for the Contoso opportunity.”",
-  "465d3d308ed4d2ea": "Open in Dynamics",
+  "ab85c0a1e5ffe933": "Try “Which of my season ticket holders are at risk of not renewing?”",
+  "ab1d2cf3723a6e8e": "Sign in to Dynamics 365 in Settings to see your whole book.",
+  "7809be16bfc2f9d3": "Showing accounts from your conversations. Dynamics 365 didn't answer.",
+  "ceed9083973c6ed4": "Waiting on you",
+  "65601033e1eb3063": "Renewals due",
+  "73f265f17a3278d3": "Going quiet",
+  "b9d1899605ce6bdd": "Your book",
+  "558285073d9ca050": [
+    "Next step from ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 2,
+      "v": "rt"
+    }
+  ],
+  "153ac244ab65439b": "Do it",
+  "e70d992b367e6415": "New",
+  "9a7730cd9063ead2": [
+    "Pick a play above, or ask anything about ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "3e5d7fac7b93f612": "Open connectors",
   "28f2abd3f0a994a1": "Start a conversation",
-  "ad2b959dbb4b69d4": "Opportunities",
-  "cb9651ff66500156": "Accounts",
-  "0ce89548bf9060d1": "Accounts",
+  "3591d9e1cf00677f": "Accounts",
+  "a2225280c02f17df": "Your day",
+  "67f98f3504c4b958": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " waiting on you · ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " renewals due · ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " ",
+    "going quiet"
+  ],
+  "9c4aa8c6a59bd7ae": "Pick a customer to pick up where you left off.",
+  "446f6371394093a3": "Prep my call",
+  "0bdcb2be7a9ea766": "Renewal plan",
+  "b09728fac8426a97": "Find better seats",
+  "b0b38f6345c45582": "Draft follow-up",
+  "fd954618ccf89a59": "Log a call",
   "7d4b366249c58887": "現在の状態を見るには、設定で Dynamics 365 にサインインしてください",
   "17b0ff06e132de13": "Dynamics 365 に見つかりません",
   "31be82dce880b5c6": "現在の状態を見るには、設定で Dynamics 365 コネクタを追加してください",

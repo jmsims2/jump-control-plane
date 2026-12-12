@@ -1,0 +1,168 @@
+import {
+  EnvironmentId,
+  RunId,
+  ThreadId,
+  type OwnedRecord,
+  type ThreadRecordLink,
+} from "@t3tools/contracts";
+import { describe, expect, it } from "vite-plus/test";
+
+import { buildWorkList, openingThread, whyNow, type WorkShell } from "./accountsWorkspace.logic";
+
+const HOST = "club.crm.dynamics.com";
+const ENV = EnvironmentId.make("local");
+const NOW = Date.parse("2026-12-12T12:00:00Z");
+const guid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+function opportunity(n: number, detail: Partial<OwnedRecord["detail"]> = {}): OwnedRecord {
+  return {
+    source: "dynamics",
+    host: HOST,
+    entity: "opportunity",
+    id: guid(n),
+    detail: {
+      title: `Renewal ${n}`,
+      url: "https://example.test",
+      modifiedAt: "2026-12-10T00:00:00Z",
+      ...detail,
+    },
+  };
+}
+
+function account(n: number, detail: Partial<OwnedRecord["detail"]> = {}): OwnedRecord {
+  return {
+    ...opportunity(n, detail),
+    entity: "account",
+    detail: {
+      title: `Account ${n}`,
+      url: "https://example.test",
+      modifiedAt: "2026-12-10T00:00:00Z",
+      ...detail,
+    },
+  };
+}
+
+function link(record: OwnedRecord, extra: Partial<ThreadRecordLink> = {}): ThreadRecordLink {
+  return {
+    source: "dynamics",
+    host: HOST,
+    entity: record.entity,
+    id: record.id,
+    title: record.detail.title,
+    linkedBy: "manual",
+    linkedAt: "2026-12-01T00:00:00Z",
+    ...extra,
+  };
+}
+
+function shell(
+  id: string,
+  records: ReadonlyArray<ThreadRecordLink>,
+  extra: Partial<WorkShell> = {},
+): WorkShell {
+  return {
+    environmentId: ENV,
+    id: ThreadId.make(id),
+    title: `Thread ${id}`,
+    updatedAt: "2026-12-11T00:00:00Z",
+    archivedAt: null,
+    records,
+    lastVisitedAt: "2026-12-11T12:00:00Z",
+    hasPendingApprovals: false,
+    hasPendingUserInput: false,
+    pendingSubagentRequest: null,
+    latestRun: null,
+    ...extra,
+  };
+}
+
+const build = (owned: ReadonlyArray<OwnedRecord>, shells: ReadonlyArray<WorkShell> = []) =>
+  buildWorkList({ owned, shells, lastVisitedAt: (s) => s.lastVisitedAt ?? undefined, now: NOW });
+
+const sections = (list: ReturnType<typeof build>) =>
+  Object.fromEntries(
+    list.sections.map((s) => [s.section, s.items.map((item) => item.record.title)]),
+  );
+
+describe("buildWorkList", () => {
+  it("ranks a rep's day: what needs them, renewals by deadline, then customers going quiet", () => {
+    const approval = opportunity(1, { closeDate: "2027-03-01" });
+    const dueLater = opportunity(2, { closeDate: "2027-01-20" });
+    const dueSoon = opportunity(3, { closeDate: "2026-12-20" });
+    const quiet = opportunity(4, { modifiedAt: "2026-11-01T00:00:00Z" });
+    const fine = opportunity(5, { closeDate: "2027-06-01" });
+    const list = build(
+      [approval, dueLater, dueSoon, quiet, fine],
+      [shell("a", [link(approval)], { hasPendingApprovals: true })],
+    );
+    expect(sections(list)).toEqual({
+      waiting: ["Renewal 1"],
+      due: ["Renewal 3", "Renewal 2"],
+      quiet: ["Renewal 4"],
+      book: ["Renewal 5"],
+    });
+  });
+
+  it("gathers an account's conversations and latest next step onto its opportunity", () => {
+    const customer = account(10);
+    const renewal = opportunity(11, { accountId: customer.id, closeDate: "2027-05-01" });
+    const list = build(
+      [customer, renewal],
+      [
+        shell("old", [
+          link(customer, { nextStep: "Send seat map", nextStepAt: "2026-12-01T00:00:00Z" }),
+        ]),
+        shell("new", [
+          link(renewal, { nextStep: "Call Dana Tue", nextStepAt: "2026-12-10T00:00:00Z" }),
+        ]),
+      ],
+    );
+    const items = list.sections.flatMap((s) => s.items);
+    expect(items.map((item) => item.record.title)).toEqual(["Renewal 11"]);
+    expect(items[0]?.threads.map((t) => t.title)).toEqual(["Thread old", "Thread new"]);
+    expect(items[0]?.nextStep?.text).toBe("Call Dana Tue");
+  });
+
+  it("keeps records linked in conversations even when Dynamics lists nothing", () => {
+    const other = opportunity(20);
+    const list = build(
+      [],
+      [
+        shell("done", [link(other)], {
+          latestRun: {
+            runId: RunId.make("run"),
+            status: "completed",
+            requestedAt: null,
+            startedAt: null,
+            completedAt: "2026-12-12T11:00:00Z",
+            assistantMessageId: null,
+          },
+        }),
+      ],
+    );
+    expect(sections(list)).toEqual({ waiting: ["Renewal 20"] });
+    expect(list.sections[0]?.items[0]?.threads[0]?.attention).toBe("result");
+  });
+
+  it("gives each customer one reason to act and opens the conversation that needs the rep", () => {
+    const renewal = opportunity(1, { closeDate: "2026-12-24" });
+    const quiet = opportunity(2, { modifiedAt: "2026-11-01T00:00:00Z" });
+    const items = build(
+      [renewal, quiet],
+      [
+        shell("latest", [link(renewal)], { updatedAt: "2026-12-11T10:00:00Z" }),
+        shell("asking", [link(renewal)], {
+          updatedAt: "2026-12-10T00:00:00Z",
+          hasPendingUserInput: true,
+        }),
+      ],
+    ).sections.flatMap((section) => section.items);
+    const renewalItem = items.find((item) => item.record.id === renewal.id)!;
+    const quietItem = items.find((item) => item.record.id === quiet.id)!;
+
+    expect(whyNow(renewalItem, NOW)).toEqual({ kind: "attention", attention: "input" });
+    expect(whyNow({ ...renewalItem, threads: [] }, NOW)).toEqual({ kind: "closes", days: 12 });
+    expect(whyNow(quietItem, NOW)).toEqual({ kind: "quiet", days: 41 });
+    expect(openingThread(renewalItem)?.threadId).toBe("asking");
+  });
+});

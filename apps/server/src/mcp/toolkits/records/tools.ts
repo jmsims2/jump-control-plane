@@ -124,8 +124,16 @@ export type ListThreadRecordsResult = typeof ListThreadRecordsResult.Type;
 
 const LinkRecordTool = Tool.make("link_record", {
   description:
-    "Link a Dynamics 365 account or opportunity to a thread so T3 Code shows its stage, owner and close date beside the thread. Link the records a thread is about.",
-  parameters: RecordTargetInput,
+    "Link a Dynamics 365 account or opportunity to a thread so T3 Code shows its stage, owner and close date beside the thread and on the user's Accounts page. Link the records a thread is about. When the work leaves a next step for the user, call it again with nextStep to show it on the account.",
+  parameters: Schema.Struct({
+    ...RecordTargetInput.fields,
+    nextStep: Schema.optional(
+      TrimmedNonEmptyString.check(Schema.isMaxLength(160)).annotate({
+        description:
+          'One short line saying what happens next with this record, such as "Call Dana Tue about moving to Sec 112". Replaces the previous next step.',
+      }),
+    ),
+  }),
   success: LinkRecordResult,
   failure: RecordToolError,
   dependencies,

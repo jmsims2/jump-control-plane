@@ -26,7 +26,10 @@ export function recordKeyOf(link: ThreadRecordKey): ThreadRecordKey {
 }
 
 /** A linked record as people see it: its live title, stage and details, or why they can't load. */
-export function useRecordPresentation(link: ThreadRecordLink, environmentId: EnvironmentId) {
+export function useRecordPresentation(
+  link: ThreadRecordKey & Pick<ThreadRecordLink, "title">,
+  environmentId: EnvironmentId,
+) {
   const gt = useGT();
   const locale = useLocale();
   const query = useEnvironmentQuery(

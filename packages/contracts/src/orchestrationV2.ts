@@ -3950,6 +3950,8 @@ export const OrchestrationV2Command = Schema.Union([
     ...ThreadRecordKey.fields,
     title: TrimmedNonEmptyString,
     linkedBy: ThreadRecordLinkSource,
+    /** Sets the link's next step; on a linked record it replaces the one there. */
+    nextStep: Schema.optional(TrimmedNonEmptyString),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.record.unlink"),

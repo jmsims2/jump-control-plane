@@ -32,6 +32,9 @@ export const ThreadRecordLink = Schema.Struct({
   title: TrimmedNonEmptyString,
   linkedBy: ThreadRecordLinkSource,
   linkedAt: IsoDateTime,
+  /** What the thread says happens next with this record, such as "Call Dana Tuesday about seats". */
+  nextStep: Schema.optional(TrimmedNonEmptyString),
+  nextStepAt: Schema.optional(IsoDateTime),
 });
 export type ThreadRecordLink = typeof ThreadRecordLink.Type;
 
@@ -60,8 +63,25 @@ export const RecordDetail = Schema.Struct({
   amount: Schema.optional(TrimmedNonEmptyString),
   /** The account an opportunity belongs to. */
   account: Schema.optional(TrimmedNonEmptyString),
+  /** That account's id, so an opportunity can be shown under its account. */
+  accountId: Schema.optional(TrimmedNonEmptyString),
+  /** When the record last changed in the source, as an ISO time. */
+  modifiedAt: Schema.optional(TrimmedNonEmptyString),
 });
 export type RecordDetail = typeof RecordDetail.Type;
+
+/** A record the signed-in user owns, with its live state. */
+export const OwnedRecord = Schema.Struct({
+  ...ThreadRecordKey.fields,
+  detail: RecordDetail,
+});
+export type OwnedRecord = typeof OwnedRecord.Type;
+
+/** The open opportunities and accounts the signed-in user owns in each connected CRM. */
+export const OwnedRecords = Schema.Struct({
+  records: Schema.Array(OwnedRecord),
+});
+export type OwnedRecords = typeof OwnedRecords.Type;
 
 export const RecordReadReason = Schema.Literals([
   "no-connector",

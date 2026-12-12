@@ -22,6 +22,8 @@ describe("recordDetailOf", () => {
           [`estimatedvalue${FORMATTED}`]: "$30,582.00",
           [`_ownerid_value${FORMATTED}`]: "Dana Doyle",
           [`_parentaccountid_value${FORMATTED}`]: "Northwind Traders",
+          _parentaccountid_value: "B1C2D3E4-0000-4000-8000-000000000001",
+          modifiedon: "2026-11-30T15:04:05Z",
         },
       ),
     ).toEqual({
@@ -32,6 +34,8 @@ describe("recordDetailOf", () => {
       closeDate: "2026-12-09",
       amount: "$30,582.00",
       account: "Northwind Traders",
+      accountId: "b1c2d3e4-0000-4000-8000-000000000001",
+      modifiedAt: "2026-11-30T15:04:05Z",
     });
   });
 

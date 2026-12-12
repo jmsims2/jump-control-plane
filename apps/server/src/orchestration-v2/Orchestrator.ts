@@ -5963,7 +5963,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               updatedAt: now,
             };
           }
-          if (existing) return thread;
+          const nextStep =
+            command.nextStep === undefined
+              ? {}
+              : { nextStep: command.nextStep, nextStepAt: DateTime.formatIso(now) };
+          if (existing) {
+            if (command.nextStep === undefined || command.nextStep === existing.nextStep) {
+              return thread;
+            }
+            return {
+              ...thread,
+              records: links.map((link) => (link === existing ? { ...link, ...nextStep } : link)),
+              updatedAt: now,
+            };
+          }
           return {
             ...thread,
             records: [
@@ -5976,6 +5989,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                 title: command.title,
                 linkedBy: command.linkedBy,
                 linkedAt: DateTime.formatIso(now),
+                ...nextStep,
               },
             ],
             updatedAt: now,

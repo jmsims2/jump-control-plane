@@ -244,7 +244,7 @@ import {
   IssueUpdateInput,
   ThreadIssueKey,
 } from "./issue.ts";
-import { RecordDetail, RecordReadError, ThreadRecordKey } from "./record.ts";
+import { OwnedRecords, RecordDetail, RecordReadError, ThreadRecordKey } from "./record.ts";
 import {
   GuestShareCreateError,
   GuestShareCreateInput,
@@ -757,6 +757,7 @@ export const WS_METHODS = {
   issuesReact: "issues.react",
   issuesLinkedThreads: "issues.linkedThreads",
   recordsDetail: "records.detail",
+  recordsOwned: "records.owned",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1597,6 +1598,13 @@ const WsIssuesDetailRpc = Rpc.make(WS_METHODS.issuesDetail, {
 const WsRecordsDetailRpc = Rpc.make(WS_METHODS.recordsDetail, {
   payload: ThreadRecordKey,
   success: RecordDetail,
+  error: RecordReadError,
+});
+
+/** The open opportunities and accounts the signed-in user owns in the connected CRM. */
+const WsRecordsOwnedRpc = Rpc.make(WS_METHODS.recordsOwned, {
+  payload: Schema.Struct({}),
+  success: OwnedRecords,
   error: RecordReadError,
 });
 
@@ -2712,6 +2720,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesCandidatesRpc,
   WsIssuesLinkedThreadsRpc,
   WsRecordsDetailRpc,
+  WsRecordsOwnedRpc,
   WsIssuesCreateRpc,
   WsIssuesCommentRpc,
   WsIssuesUpdateRpc,

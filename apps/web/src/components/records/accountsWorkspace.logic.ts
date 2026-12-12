@@ -1,0 +1,284 @@
+import {
+  hasUnseenCompletion,
+  type ThreadUnseenCompletionInput,
+} from "@t3tools/client-runtime/state/thread-status";
+import { hasUnseenRunFailure } from "@t3tools/client-runtime/state/thread-settled";
+import {
+  threadRecordKeyOf,
+  type EnvironmentId,
+  type OwnedRecord,
+  type RecordDetail,
+  type ThreadId,
+  type ThreadRecordKey,
+  type ThreadRecordLink,
+} from "@t3tools/contracts";
+
+import type { SidebarThreadSummary } from "~/types";
+
+/** Why a thread needs the rep, most urgent first. */
+export type ThreadAttention = "approval" | "input" | "failed" | "result";
+
+export interface WorkThread {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly title: string;
+  readonly updatedAt: string;
+  readonly attention: ThreadAttention | null;
+}
+
+export interface WorkNextStep {
+  readonly text: string;
+  readonly at: string;
+  readonly threadTitle: string;
+}
+
+export interface WorkItem {
+  readonly key: string;
+  readonly record: ThreadRecordKey & { readonly title: string };
+  /** The CRM's state when the rep owns the record; linked-only records read it on demand. */
+  readonly detail: RecordDetail | null;
+  /** Threads on this record, or on its account and the account's other opportunities. */
+  readonly threads: ReadonlyArray<WorkThread>;
+  readonly nextStep: WorkNextStep | null;
+  readonly lastActivityAt: string | null;
+}
+
+export type WorkShell = Pick<
+  SidebarThreadSummary,
+  | "environmentId"
+  | "id"
+  | "title"
+  | "updatedAt"
+  | "archivedAt"
+  | "records"
+  | "lastVisitedAt"
+  | "hasPendingApprovals"
+  | "hasPendingUserInput"
+  | "pendingSubagentRequest"
+  | "latestRun"
+>;
+
+export type WorkSection = "waiting" | "due" | "quiet" | "book";
+
+export interface WorkList {
+  readonly sections: ReadonlyArray<{
+    readonly section: WorkSection;
+    readonly items: ReadonlyArray<WorkItem>;
+  }>;
+  readonly count: number;
+}
+
+const DAY_MS = 86_400_000;
+/** Renewals closing within this window are due. */
+const DUE_WINDOW_DAYS = 45;
+/** Records untouched for this long are going quiet. */
+const QUIET_AFTER_DAYS = 14;
+
+const ATTENTION_ORDER: ReadonlyArray<ThreadAttention> = ["approval", "input", "failed", "result"];
+
+function threadAttention(
+  thread: Pick<
+    SidebarThreadSummary,
+    "hasPendingApprovals" | "hasPendingUserInput" | "pendingSubagentRequest"
+  > &
+    ThreadUnseenCompletionInput &
+    Parameters<typeof hasUnseenRunFailure>[0],
+): ThreadAttention | null {
+  if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") return "approval";
+  if (thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input") return "input";
+  if (hasUnseenRunFailure(thread)) return "failed";
+  if (hasUnseenCompletion(thread)) return "result";
+  return null;
+}
+
+export function mostUrgent(threads: ReadonlyArray<WorkThread>): ThreadAttention | null {
+  for (const attention of ATTENTION_ORDER) {
+    if (threads.some((thread) => thread.attention === attention)) return attention;
+  }
+  return null;
+}
+
+/** Threads and opportunities group under their account: one place per customer. */
+function groupKeyOf(key: ThreadRecordKey, detail: RecordDetail | null): string {
+  const accountId = key.entity === "account" ? key.id : detail?.accountId;
+  return accountId === undefined
+    ? threadRecordKeyOf(key)
+    : `${key.host.toLowerCase()}\u0000${accountId.toLowerCase()}`;
+}
+
+const later = (left: string | null, right: string | null) =>
+  left === null ? right : right === null ? left : left > right ? left : right;
+
+export function buildWorkList(input: {
+  readonly owned: ReadonlyArray<OwnedRecord>;
+  readonly shells: ReadonlyArray<WorkShell>;
+  readonly lastVisitedAt: (thread: WorkShell) => string | undefined;
+  readonly now: number;
+}): WorkList {
+  const records = new Map<
+    string,
+    { record: ThreadRecordKey & { title: string }; detail: RecordDetail | null }
+  >();
+  for (const owned of input.owned) {
+    records.set(threadRecordKeyOf(owned), {
+      record: { ...owned, title: owned.detail.title },
+      detail: owned.detail,
+    });
+  }
+
+  const threadsByRecord = new Map<string, WorkThread[]>();
+  const stepsByRecord = new Map<string, WorkNextStep>();
+  for (const shell of input.shells) {
+    if (shell.archivedAt !== null || !shell.records?.length) continue;
+    const thread: WorkThread = {
+      environmentId: shell.environmentId,
+      threadId: shell.id,
+      title: shell.title,
+      updatedAt: shell.updatedAt,
+      attention: threadAttention({ ...shell, lastVisitedAt: input.lastVisitedAt(shell) }),
+    };
+    for (const link of shell.records) {
+      const key = threadRecordKeyOf(link);
+      if (!records.has(key)) records.set(key, { record: link, detail: null });
+      threadsByRecord.set(key, [...(threadsByRecord.get(key) ?? []), thread]);
+      const step = nextStepOf(link, shell.title);
+      const current = stepsByRecord.get(key);
+      if (step !== null && (current === undefined || step.at > current.at)) {
+        stepsByRecord.set(key, step);
+      }
+    }
+  }
+
+  const groups = new Map<string, { threads: Map<string, WorkThread>; step: WorkNextStep | null }>();
+  for (const [key, { record, detail }] of records) {
+    const groupKey = groupKeyOf(record, detail);
+    const group = groups.get(groupKey) ?? { threads: new Map(), step: null };
+    for (const thread of threadsByRecord.get(key) ?? []) {
+      group.threads.set(`${thread.environmentId}:${thread.threadId}`, thread);
+    }
+    const step = stepsByRecord.get(key);
+    if (step !== undefined && (group.step === null || step.at > group.step.at)) group.step = step;
+    groups.set(groupKey, group);
+  }
+
+  const items: WorkItem[] = [];
+  for (const [key, { record, detail }] of records) {
+    const group = groups.get(groupKeyOf(record, detail));
+    const threads = [...(group?.threads.values() ?? [])].toSorted((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt),
+    );
+    items.push({
+      key,
+      record,
+      detail,
+      threads,
+      nextStep: group?.step ?? null,
+      lastActivityAt: later(detail?.modifiedAt ?? null, threads[0]?.updatedAt ?? null),
+    });
+  }
+  return rankWorkList(dedupeAccounts(items), input.now);
+}
+
+function nextStepOf(link: ThreadRecordLink, threadTitle: string): WorkNextStep | null {
+  if (link.nextStep === undefined) return null;
+  return { text: link.nextStep, at: link.nextStepAt ?? link.linkedAt, threadTitle };
+}
+
+/** An account with an open opportunity is worked through the opportunity, so it isn't listed twice. */
+function dedupeAccounts(items: ReadonlyArray<WorkItem>): ReadonlyArray<WorkItem> {
+  const accountsWithOpportunities = new Set(
+    items.flatMap((item) =>
+      item.record.entity === "opportunity" && item.detail?.accountId
+        ? [`${item.record.host}\u0000${item.detail.accountId}`]
+        : [],
+    ),
+  );
+  return items.filter(
+    (item) =>
+      item.record.entity !== "account" ||
+      !accountsWithOpportunities.has(`${item.record.host}\u0000${item.record.id}`),
+  );
+}
+
+/** The customer's name, which leads everywhere: reps think in customers, not CRM records. */
+export function customerOf(item: Pick<WorkItem, "record" | "detail">): string {
+  return item.detail?.account ?? item.record.title;
+}
+
+/** The one reason this customer needs the rep now, most pressing first. */
+export type WhyNow =
+  | { readonly kind: "attention"; readonly attention: ThreadAttention }
+  | { readonly kind: "step"; readonly text: string }
+  | { readonly kind: "closes"; readonly days: number }
+  | { readonly kind: "quiet"; readonly days: number };
+
+export function whyNow(item: WorkItem, now: number): WhyNow | null {
+  const attention = mostUrgent(item.threads);
+  if (attention !== null) return { kind: "attention", attention };
+  if (item.nextStep !== null) return { kind: "step", text: item.nextStep.text };
+  const close = closeDateMs(item);
+  if (close !== null && close - now <= DUE_WINDOW_DAYS * DAY_MS) {
+    return { kind: "closes", days: Math.ceil((close - now) / DAY_MS) };
+  }
+  const last = item.lastActivityAt === null ? NaN : Date.parse(item.lastActivityAt);
+  if (!Number.isNaN(last) && now - last >= QUIET_AFTER_DAYS * DAY_MS) {
+    return { kind: "quiet", days: Math.floor((now - last) / DAY_MS) };
+  }
+  return null;
+}
+
+/** The conversation the account opens on: the one that needs the rep, else the latest. */
+export function openingThread(item: WorkItem): WorkThread | null {
+  const attention = mostUrgent(item.threads);
+  return (
+    (attention === null
+      ? undefined
+      : item.threads.find((thread) => thread.attention === attention)) ??
+    item.threads[0] ??
+    null
+  );
+}
+
+function closeDateMs(item: WorkItem): number | null {
+  const closeDate = item.detail?.closeDate;
+  if (closeDate === undefined) return null;
+  const ms = Date.parse(`${closeDate.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+function sectionOf(item: WorkItem, now: number): WorkSection {
+  if (item.threads.some((thread) => thread.attention !== null)) return "waiting";
+  const close = closeDateMs(item);
+  if (close !== null && close - now <= DUE_WINDOW_DAYS * DAY_MS) return "due";
+  const last = item.lastActivityAt === null ? null : Date.parse(item.lastActivityAt);
+  if (last === null || Number.isNaN(last) || now - last >= QUIET_AFTER_DAYS * DAY_MS) {
+    return "quiet";
+  }
+  return "book";
+}
+
+function rankWorkList(items: ReadonlyArray<WorkItem>, now: number): WorkList {
+  const bySection: Record<WorkSection, WorkItem[]> = { waiting: [], due: [], quiet: [], book: [] };
+  for (const item of items) bySection[sectionOf(item, now)].push(item);
+  const byActivity = (a: WorkItem, b: WorkItem) =>
+    (b.lastActivityAt ?? "").localeCompare(a.lastActivityAt ?? "");
+  const byClose = (a: WorkItem, b: WorkItem) =>
+    (closeDateMs(a) ?? Infinity) - (closeDateMs(b) ?? Infinity);
+  const byUrgency = (a: WorkItem, b: WorkItem) =>
+    ATTENTION_ORDER.indexOf(mostUrgent(a.threads) ?? "result") -
+      ATTENTION_ORDER.indexOf(mostUrgent(b.threads) ?? "result") || byActivity(a, b);
+  const sorted: Record<WorkSection, WorkItem[]> = {
+    waiting: bySection.waiting.toSorted(byUrgency),
+    due: bySection.due.toSorted(byClose),
+    // Longest silence first: the oldest touch is the one slipping away.
+    quiet: bySection.quiet.toSorted((a, b) => -byActivity(a, b)),
+    book: bySection.book.toSorted((a, b) => byClose(a, b) || byActivity(a, b)),
+  };
+  const order: ReadonlyArray<WorkSection> = ["waiting", "due", "quiet", "book"];
+  return {
+    sections: order
+      .filter((section) => sorted[section].length > 0)
+      .map((section) => ({ section, items: sorted[section] })),
+    count: items.length,
+  };
+}

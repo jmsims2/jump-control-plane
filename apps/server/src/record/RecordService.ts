@@ -7,6 +7,7 @@
  */
 import {
   RecordReadError,
+  type OwnedRecord,
   type RecordDetail,
   type RecordEntity,
   type RecordStageCategory,
@@ -29,6 +30,8 @@ export class RecordService extends Context.Service<
   RecordService,
   {
     readonly read: (key: ThreadRecordKey) => Effect.Effect<RecordDetail, RecordReadError>;
+    /** Open opportunities and accounts the signed-in user owns, in every Dynamics connector. */
+    readonly owned: Effect.Effect<ReadonlyArray<OwnedRecord>, RecordReadError>;
     /** The host of the only Dynamics connector, for callers that name none. */
     readonly defaultHost: Effect.Effect<string, RecordReadError>;
   }
@@ -38,18 +41,32 @@ const REQUEST_TIMEOUT = Duration.seconds(15);
 const FORMATTED = "@OData.Community.Display.V1.FormattedValue";
 
 const ENTITY_QUERY: Record<RecordEntity, { readonly set: string; readonly select: string }> = {
-  account: { set: "accounts", select: "name,_ownerid_value" },
+  account: { set: "accounts", select: "accountid,name,_ownerid_value,modifiedon" },
   opportunity: {
     set: "opportunities",
     select:
-      "name,stepname,statecode,estimatedclosedate,estimatedvalue,_ownerid_value,_parentaccountid_value",
+      "opportunityid,name,stepname,statecode,estimatedclosedate,estimatedvalue,_ownerid_value,_parentaccountid_value,modifiedon",
   },
 };
 
 const STATE_CATEGORY: Record<number, RecordStageCategory> = { 0: "open", 1: "won", 2: "lost" };
+/** Enough for one rep's book; the page ranks what it gets. */
+const OWNED_LIMIT = 200;
+
+const ID_FIELD: Record<RecordEntity, string> = {
+  account: "accountid",
+  opportunity: "opportunityid",
+};
 
 const DataverseRow = Schema.Record(Schema.String, Schema.Unknown);
 const decodeRow = Schema.decodeUnknownOption(Schema.fromJsonString(DataverseRow));
+const decodeRows = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Struct({ value: Schema.Array(DataverseRow) })),
+);
+const decodeWhoAmI = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Struct({ UserId: Schema.String })),
+);
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const text = (row: Readonly<Record<string, unknown>>, field: string): string | undefined => {
   const value = row[field];
@@ -64,14 +81,18 @@ export function recordDetailOf(
   const title = text(row, "name");
   if (title === undefined) return undefined;
   const owner = text(row, `_ownerid_value${FORMATTED}`);
+  const modifiedAt = text(row, "modifiedon");
   const url = `https://${key.host}/main.aspx?pagetype=entityrecord&etn=${key.entity}&id=${key.id}`;
-  if (key.entity === "account") return { title, url, ...(owner ? { owner } : {}) };
+  if (key.entity === "account") {
+    return { title, url, ...(owner ? { owner } : {}), ...(modifiedAt ? { modifiedAt } : {}) };
+  }
   const state = row["statecode"];
   const category = typeof state === "number" ? STATE_CATEGORY[state] : undefined;
   const stageName = text(row, "stepname") ?? text(row, `statecode${FORMATTED}`);
   const closeDate = text(row, "estimatedclosedate");
   const amount = text(row, `estimatedvalue${FORMATTED}`);
   const account = text(row, `_parentaccountid_value${FORMATTED}`);
+  const accountId = text(row, "_parentaccountid_value")?.toLowerCase();
   return {
     title,
     url,
@@ -80,6 +101,8 @@ export function recordDetailOf(
     ...(closeDate ? { closeDate } : {}),
     ...(amount ? { amount } : {}),
     ...(account ? { account } : {}),
+    ...(accountId ? { accountId } : {}),
+    ...(modifiedAt ? { modifiedAt } : {}),
   };
 }
 
@@ -117,8 +140,8 @@ const make = Effect.gen(function* () {
     return only.host;
   }).pipe(Effect.withSpan("RecordService.defaultHost"));
 
-  const read = Effect.fn("RecordService.read")(function* (key: ThreadRecordKey) {
-    const host = key.host.trim().toLowerCase();
+  /** A Web API GET against the connector's own host, so its token never goes anywhere else. */
+  const get = Effect.fn("RecordService.get")(function* (host: string, path: string) {
     const connector = (yield* connectors).find((entry) => entry.host === host);
     if (connector === undefined) {
       return yield* failure("no-connector", `No Dynamics 365 connector is set up for ${host}.`);
@@ -129,11 +152,7 @@ const make = Effect.gen(function* () {
     if (token === undefined) {
       return yield* failure("signed-out", "Sign in to Dynamics 365 in Settings → Tools.");
     }
-    const query = ENTITY_QUERY[key.entity];
-    // The host is the connector's own, so its token never goes anywhere it wasn't issued for.
-    const request = HttpClientRequest.get(
-      `https://${host}/api/data/v9.2/${query.set}(${key.id})?$select=${query.select}`,
-    ).pipe(
+    const request = HttpClientRequest.get(`https://${host}/api/data/v9.2/${path}`).pipe(
       HttpClientRequest.bearerToken(token),
       HttpClientRequest.acceptJson,
       HttpClientRequest.setHeaders({
@@ -150,11 +169,18 @@ const make = Effect.gen(function* () {
       Effect.timeout(REQUEST_TIMEOUT),
       Effect.mapError(() => failure("unreachable", `Couldn't reach Dynamics 365 at ${host}.`)),
     );
-    if (response.status === 404) {
-      return yield* failure("not-found", `That ${key.entity} wasn't found in Dynamics 365.`);
-    }
     if (response.status === 401 || response.status === 403) {
       return yield* failure("signed-out", "Dynamics 365 refused the sign-in. Sign in again.");
+    }
+    return response;
+  });
+
+  const read = Effect.fn("RecordService.read")(function* (key: ThreadRecordKey) {
+    const host = key.host.trim().toLowerCase();
+    const query = ENTITY_QUERY[key.entity];
+    const response = yield* get(host, `${query.set}(${key.id})?$select=${query.select}`);
+    if (response.status === 404) {
+      return yield* failure("not-found", `That ${key.entity} wasn't found in Dynamics 365.`);
     }
     const row = response.status === 200 ? decodeRow(response.body) : Option.none();
     const detail = Option.isSome(row) ? recordDetailOf({ ...key, host }, row.value) : undefined;
@@ -164,7 +190,55 @@ const make = Effect.gen(function* () {
     return detail;
   });
 
-  return RecordService.of({ read, defaultHost });
+  const ownedIn = Effect.fn("RecordService.ownedIn")(function* (host: string) {
+    const who = yield* get(host, "WhoAmI");
+    const me = who.status === 200 ? decodeWhoAmI(who.body) : Option.none();
+    if (Option.isNone(me) || !GUID.test(me.value.UserId)) {
+      return yield* failure("unreachable", `Dynamics 365 answered ${who.status}.`);
+    }
+    const filters: Record<RecordEntity, string> = {
+      opportunity: `_ownerid_value eq ${me.value.UserId} and statecode eq 0&$orderby=estimatedclosedate asc`,
+      account: `_ownerid_value eq ${me.value.UserId} and statecode eq 0&$orderby=modifiedon desc`,
+    };
+    const entities: ReadonlyArray<RecordEntity> = ["opportunity", "account"];
+    const lists = yield* Effect.forEach(
+      entities,
+      (entity) =>
+        Effect.gen(function* () {
+          const query = ENTITY_QUERY[entity];
+          const response = yield* get(
+            host,
+            `${query.set}?$select=${query.select}&$filter=${filters[entity]}&$top=${OWNED_LIMIT}`,
+          );
+          const rows = response.status === 200 ? decodeRows(response.body) : Option.none();
+          if (Option.isNone(rows)) {
+            return yield* failure("unreachable", `Dynamics 365 answered ${response.status}.`);
+          }
+          return rows.value.value.flatMap((row): ReadonlyArray<OwnedRecord> => {
+            const id = text(row, ID_FIELD[entity])?.toLowerCase();
+            if (id === undefined || !GUID.test(id)) return [];
+            const key = { source: "dynamics" as const, host, entity, id };
+            const detail = recordDetailOf(key, row);
+            return detail === undefined ? [] : [{ ...key, detail }];
+          });
+        }),
+      { concurrency: 2 },
+    );
+    return lists.flat();
+  });
+
+  const owned = Effect.gen(function* () {
+    const found = yield* connectors;
+    if (found.length === 0) {
+      return yield* failure("no-connector", "No Dynamics 365 connector is set up.");
+    }
+    const lists = yield* Effect.forEach(found, (entry) => ownedIn(entry.host), {
+      concurrency: "unbounded",
+    });
+    return lists.flat();
+  }).pipe(Effect.withSpan("RecordService.owned"));
+
+  return RecordService.of({ read, owned, defaultHost });
 });
 
 export const layer = Layer.effect(RecordService, make);

@@ -271,6 +271,53 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
     }),
   );
 
+  it.effect("links a CRM record once and replaces its next step", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const threadId = ThreadId.make("runtime-record-links");
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make("record-link-create"),
+        threadId,
+        projectId: ProjectId.make("record-link-project"),
+        title: "Record links",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+      });
+      const key = {
+        source: "dynamics" as const,
+        host: "club.crm.dynamics.com",
+        entity: "opportunity" as const,
+        id: "00000000-0000-4000-8000-000000000001",
+      };
+      const link = (n: number, nextStep?: string) =>
+        orchestrator.dispatch({
+          type: "thread.record.link",
+          commandId: CommandId.make(`record-link-${n}`),
+          threadId,
+          ...key,
+          title: "Harbor Dental renewal",
+          linkedBy: n === 1 ? "manual" : "agent",
+          ...(nextStep === undefined ? {} : { nextStep }),
+        });
+      yield* link(1);
+      yield* link(2, "Call Dana Tue");
+      yield* link(3, "Send the Sec 112 seat map");
+      yield* worker.drain();
+      const records = (yield* orchestrator.getThreadShell(threadId))?.records ?? [];
+      assert.deepEqual(
+        records.map(({ linkedBy, nextStep }) => ({ linkedBy, nextStep })),
+        [{ linkedBy: "manual", nextStep: "Send the Sec 112 seat map" }],
+      );
+    }),
+  );
+
   it.effect("starts, records, and stops a pull request watch", () =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
