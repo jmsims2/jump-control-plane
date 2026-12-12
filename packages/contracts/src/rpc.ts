@@ -244,6 +244,7 @@ import {
   IssueUpdateInput,
   ThreadIssueKey,
 } from "./issue.ts";
+import { RecordDetail, RecordReadError, ThreadRecordKey } from "./record.ts";
 import {
   GuestShareCreateError,
   GuestShareCreateInput,
@@ -755,6 +756,7 @@ export const WS_METHODS = {
   issuesSetState: "issues.setState",
   issuesReact: "issues.react",
   issuesLinkedThreads: "issues.linkedThreads",
+  recordsDetail: "records.detail",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1591,6 +1593,13 @@ const WsIssuesDetailRpc = Rpc.make(WS_METHODS.issuesDetail, {
 });
 
 /** Older comments, one page at a time, past the cursor the detail handed over. */
+/** A linked business record's live state, read through the connector that signed in to it. */
+const WsRecordsDetailRpc = Rpc.make(WS_METHODS.recordsDetail, {
+  payload: ThreadRecordKey,
+  success: RecordDetail,
+  error: RecordReadError,
+});
+
 const WsIssuesLinkedThreadsRpc = Rpc.make(WS_METHODS.issuesLinkedThreads, {
   payload: ThreadIssueKey,
   success: IssueLinkedThreadsResult,
@@ -2702,6 +2711,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesTemplatesRpc,
   WsIssuesCandidatesRpc,
   WsIssuesLinkedThreadsRpc,
+  WsRecordsDetailRpc,
   WsIssuesCreateRpc,
   WsIssuesCommentRpc,
   WsIssuesUpdateRpc,

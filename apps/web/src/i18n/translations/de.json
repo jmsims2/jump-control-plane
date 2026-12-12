@@ -11086,6 +11086,16 @@
   ],
   "159ddd0d146a0f22": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat. Klicke zum Beenden.",
   "1cbc8b5db51b4c77": "Mergen",
+  "1cc9f2376fb34f55": "Firma",
+  "8a725ef6b4fe42e9": "Verkaufschance",
+  "7d4b366249c58887": "Melde dich in den Einstellungen bei Dynamics 365 an, um den aktuellen Stand zu sehen",
+  "17b0ff06e132de13": "In Dynamics 365 nicht mehr gefunden",
+  "31be82dce880b5c6": "Füge in den Einstellungen den Dynamics-365-Connector hinzu, um den aktuellen Stand zu sehen",
+  "0c89767fe656bf99": "Dynamics 365 nicht erreichbar",
+  "8dfe9123f8274d27": ["Abschluss ", ["date"]],
+  "69947225a916e943": [["entity"], ": ", ["title"], ". In Dynamics 365 öffnen."],
+  "20522619191f214d": [["title"], " von diesem Thread lösen"],
+  "5a33c5e987d76f57": "Verknüpfung mit diesem Thread lösen",
   "9f6da3c4955bdd3a": "Nicht begonnen",
   "8e87a705b94895b2": "Läuft",
   "923f23c203c37117": "Aufgaben",
@@ -11715,6 +11725,7 @@
   "782f53e41d8cb118": "Vollzugriff",
   "6420d1b544e25bc0": "Befehle und Änderungen ohne Nachfrage erlauben.",
   "f3e628efe079a3fc": [["organization"], " beschränkt Threads auf ", ["mode"], "."],
+  "80508d99e14ee706": "Geschäftsdatensätze",
   "cbe29abb29b7b6e7": "Umgebung und Worktree",
   "4a5b2fa42b4f00e5": "Branch und Pull Request",
   "aa3c0b142e86e0b7": "Änderungen",
@@ -15444,7 +15455,6 @@
       }
     ]
   ],
-  "5a33c5e987d76f57": "Verknüpfung mit diesem Thread lösen",
   "571dc3b42c0c2dfc": "Mit diesem Thread verknüpfen",
   "50dad6540af5b344": [
     {

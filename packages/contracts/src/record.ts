@@ -1,0 +1,81 @@
+import * as Schema from "effect/Schema";
+
+import { IsoDateTime, TrimmedNonEmptyString } from "./baseSchemas.ts";
+
+/** Where a business record lives. Only Dynamics 365 (Dataverse) for now. */
+export const RecordSourceKind = Schema.Literals(["dynamics"]);
+export type RecordSourceKind = typeof RecordSourceKind.Type;
+
+/** The record types a thread can link to. */
+export const RecordEntity = Schema.Literals(["account", "opportunity"]);
+export type RecordEntity = typeof RecordEntity.Type;
+
+const RecordGuid = TrimmedNonEmptyString.check(
+  Schema.isPattern(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),
+);
+
+/** Identity of a record as a thread link sees it. `host` is the source's own host, lowercased. */
+export const ThreadRecordKey = Schema.Struct({
+  source: RecordSourceKind,
+  host: TrimmedNonEmptyString,
+  entity: RecordEntity,
+  id: RecordGuid,
+});
+export type ThreadRecordKey = typeof ThreadRecordKey.Type;
+
+export const ThreadRecordLinkSource = Schema.Literals(["manual", "agent"]);
+export type ThreadRecordLinkSource = typeof ThreadRecordLinkSource.Type;
+
+export const ThreadRecordLink = Schema.Struct({
+  ...ThreadRecordKey.fields,
+  /** As the source named the record when it was linked; reading it gives the live state. */
+  title: TrimmedNonEmptyString,
+  linkedBy: ThreadRecordLinkSource,
+  linkedAt: IsoDateTime,
+});
+export type ThreadRecordLink = typeof ThreadRecordLink.Type;
+
+export function threadRecordKeyOf(key: ThreadRecordKey): string {
+  return `${key.source}\u0000${key.host.trim().toLowerCase()}\u0000${key.entity}\u0000${key.id.trim().toLowerCase()}`;
+}
+
+export function threadRecordKeysEqual(left: ThreadRecordKey, right: ThreadRecordKey): boolean {
+  return threadRecordKeyOf(left) === threadRecordKeyOf(right);
+}
+
+export const RecordStageCategory = Schema.Literals(["open", "won", "lost"]);
+export type RecordStageCategory = typeof RecordStageCategory.Type;
+
+/** A record's live state, with every value already formatted the way the source shows it. */
+export const RecordDetail = Schema.Struct({
+  title: TrimmedNonEmptyString,
+  url: TrimmedNonEmptyString,
+  owner: Schema.optional(TrimmedNonEmptyString),
+  /** The source's name for the stage, such as "2-Develop", and the category it belongs to. */
+  stage: Schema.optional(
+    Schema.Struct({ name: TrimmedNonEmptyString, category: RecordStageCategory }),
+  ),
+  /** An opportunity's estimated close date, as an ISO date. */
+  closeDate: Schema.optional(TrimmedNonEmptyString),
+  amount: Schema.optional(TrimmedNonEmptyString),
+  /** The account an opportunity belongs to. */
+  account: Schema.optional(TrimmedNonEmptyString),
+});
+export type RecordDetail = typeof RecordDetail.Type;
+
+export const RecordReadReason = Schema.Literals([
+  "no-connector",
+  "signed-out",
+  "not-found",
+  "unreachable",
+]);
+export type RecordReadReason = typeof RecordReadReason.Type;
+
+export class RecordReadError extends Schema.TaggedError<RecordReadError>()("RecordReadError", {
+  reason: RecordReadReason,
+  detail: TrimmedNonEmptyString,
+}) {
+  override get message(): string {
+    return this.detail;
+  }
+}
