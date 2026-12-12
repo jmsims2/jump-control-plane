@@ -204,6 +204,26 @@ it.effect("refuses a sign-in whose token endpoint is plain HTTP off this machine
   }).pipe(Effect.scoped, Effect.provide(layer)),
 );
 
+it.effect("returns to a registered client's own redirect URI, which providers match exactly", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "warehouse",
+      transport: {
+        type: "http",
+        url: mock.url,
+        headers: [],
+        oauth: { clientId: "mine", redirectUri: "http://localhost:8080/callback" },
+      },
+    };
+    const callback = approve((yield* oauth.start(server)).authorizationUrl);
+    assert.strictEqual(`${callback.origin}${callback.pathname}`, "http://localhost:8080/callback");
+    yield* oauth.complete(server, callback.toString());
+    assert.strictEqual(yield* oauth.status(server), "signedIn");
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
 it.effect("sends a configured client secret only to the sign-in server settings trust", () =>
   Effect.gen(function* () {
     const elsewhere = yield* oauthServer();

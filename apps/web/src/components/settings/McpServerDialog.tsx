@@ -404,6 +404,22 @@ function McpServerForm({
                       }
                     />
                   </Field>
+                  <Field
+                    label={<T>Redirect URI, if the client has one registered</T>}
+                    problem={problem?.field === "redirectUri" ? problem : undefined}
+                  >
+                    <Input
+                      value={draft.oauth.redirectUri}
+                      inputMode="url"
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="http://localhost:8080/callback"
+                      aria-invalid={problem?.field === "redirectUri"}
+                      onChange={(event) =>
+                        update({ oauth: { ...draft.oauth, redirectUri: event.target.value } })
+                      }
+                    />
+                  </Field>
                 </>
               ) : null}
             </div>
@@ -478,6 +494,7 @@ function ProblemText({ problem }: { readonly problem: McpServerDraftProblem }) {
         return <T>Enter the client ID you registered.</T>;
       case "issuer":
       case "tokenEndpoint":
+      case "redirectUri":
         return problem.reason === "placeholder" ? (
           <T>Replace the part in angle brackets with your own value.</T>
         ) : (

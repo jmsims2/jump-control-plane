@@ -81,6 +81,11 @@ export const McpServerOAuth = Schema.Struct({
    * to the issuer's origin or to this exact address.
    */
   tokenEndpoint: Schema.optionalKey(TrimmedNonEmptyString),
+  /**
+   * The return address registered with this client, such as http://localhost:8080/callback.
+   * Without it each sign-in uses a new local port, which providers that match it exactly refuse.
+   */
+  redirectUri: Schema.optionalKey(TrimmedNonEmptyString),
   clientSecret: Schema.optionalKey(
     Schema.Struct({
       value: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),

@@ -40,6 +40,7 @@ export interface McpOAuthDraft {
   readonly secretSaved: boolean;
   readonly issuer: string;
   readonly tokenEndpoint: string;
+  readonly redirectUri: string;
 }
 
 let nextVariableId = 0;
@@ -83,6 +84,7 @@ function oauthDraftOf(
     secretSaved: oauth?.clientSecret?.valueRedacted === true,
     issuer: oauth?.issuer ?? "",
     tokenEndpoint: oauth?.tokenEndpoint ?? "",
+    redirectUri: oauth?.redirectUri ?? "",
   };
 }
 
@@ -94,7 +96,7 @@ export type McpServerDraftProblem =
   | { readonly field: "name"; readonly reason: "invalid" | "taken" }
   | { readonly field: "command" | "url"; readonly reason: "missing" | "invalid" | "placeholder" }
   | {
-      readonly field: "issuer" | "tokenEndpoint" | "clientId";
+      readonly field: "issuer" | "tokenEndpoint" | "redirectUri" | "clientId";
       readonly reason: "invalid" | "missing" | "placeholder";
     }
   | {
@@ -140,7 +142,7 @@ export function draftProblem(
     const { oauth } = draft;
     if (oauth.manual) {
       if (oauth.clientId.trim().length === 0) return { field: "clientId", reason: "missing" };
-      for (const field of ["issuer", "tokenEndpoint"] as const) {
+      for (const field of ["issuer", "tokenEndpoint", "redirectUri"] as const) {
         const value = oauth[field].trim();
         if (value.length === 0) continue;
         if (PLACEHOLDER.test(value)) return { field, reason: "placeholder" };
@@ -198,6 +200,7 @@ function oauthOf(oauth: McpOAuthDraft): Extract<McpServerTransport, { type: "htt
     ...(oauth.tokenEndpoint.trim().length === 0
       ? {}
       : { tokenEndpoint: oauth.tokenEndpoint.trim() }),
+    ...(oauth.redirectUri.trim().length === 0 ? {} : { redirectUri: oauth.redirectUri.trim() }),
     ...(clientSecret === undefined ? {} : { clientSecret }),
   };
 }
