@@ -125,7 +125,7 @@ export type ListThreadRecordsResult = typeof ListThreadRecordsResult.Type;
 
 const LinkRecordTool = Tool.make("link_record", {
   description:
-    "Link a Dynamics 365 contact, account or opportunity to a thread so T3 Code shows its stage, owner and close date beside the thread and on the user's Accounts page. Link the records a thread is about. When the work leaves a next step for the user, call it again with nextStep to show it on the customer. When you looked the customer up in another system, such as Jump or the warehouse, also pass facts: what the user should see at a glance, such as seats, attendance and spend, each with its source.",
+    "Link a Dynamics 365 contact, account or opportunity to a thread so the user sees its stage, owner and close date on the customer card and in their work list. Link the records a thread is about. When the work leaves a next step for the user, call it again with nextStep to show it on the customer. When you looked the customer up in another system, such as Jump or the warehouse, also pass facts: what the user should see at a glance, such as seats, attendance and spend, each with its source.",
   parameters: Schema.Struct({
     ...RecordTargetInput.fields,
     nextStep: Schema.optional(

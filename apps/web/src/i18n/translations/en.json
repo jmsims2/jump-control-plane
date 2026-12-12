@@ -11127,6 +11127,7 @@
       }
     ]
   ],
+  "9c767681fa715f11": [["system"], " needs a sign-in."],
   "6c7a46304d5a10a9": ["Usage limit reached. Retry after ", ["resetTime"], "."],
   "1879b8ed43369156": "Usage limit reached.",
   "f6d3932712b66fe8": [["label"], ", tool call failed"],
