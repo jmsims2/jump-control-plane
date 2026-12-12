@@ -3,6 +3,7 @@ import {
   type ThreadUnseenCompletionInput,
 } from "@t3tools/client-runtime/state/thread-status";
 import { hasUnseenRunFailure } from "@t3tools/client-runtime/state/thread-settled";
+import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
 import {
   threadRecordKeyOf,
   type EnvironmentId,
@@ -24,6 +25,8 @@ export interface WorkThread {
   readonly title: string;
   readonly updatedAt: string;
   readonly attention: ThreadAttention | null;
+  /** The agent is on it right now. */
+  readonly working: boolean;
 }
 
 export interface WorkNextStep {
@@ -56,6 +59,12 @@ export type WorkShell = Pick<
   | "hasPendingUserInput"
   | "pendingSubagentRequest"
   | "latestRun"
+  | "hasActionableProposedPlan"
+  | "interactionMode"
+  | "runtime"
+  | "remoteWorking"
+  | "linkOrigin"
+  | "workflowRun"
 >;
 
 export type WorkSection = "waiting" | "due" | "quiet" | "book";
@@ -98,6 +107,20 @@ export function mostUrgent(threads: ReadonlyArray<WorkThread>): ThreadAttention 
   return null;
 }
 
+function workThreadOf(
+  shell: WorkShell,
+  lastVisitedAt: (thread: WorkShell) => string | undefined,
+): WorkThread {
+  return {
+    environmentId: shell.environmentId,
+    threadId: shell.id,
+    title: shell.title,
+    updatedAt: shell.updatedAt,
+    attention: threadAttention({ ...shell, lastVisitedAt: lastVisitedAt(shell) }),
+    working: isThreadWorking(shell),
+  };
+}
+
 /** Threads and opportunities group under their account: one place per customer. */
 function groupKeyOf(key: ThreadRecordKey, detail: RecordDetail | null): string {
   const accountId = key.entity === "account" ? key.id : detail?.accountId;
@@ -130,13 +153,7 @@ export function buildWorkList(input: {
   const stepsByRecord = new Map<string, WorkNextStep>();
   for (const shell of input.shells) {
     if (shell.archivedAt !== null || !shell.records?.length) continue;
-    const thread: WorkThread = {
-      environmentId: shell.environmentId,
-      threadId: shell.id,
-      title: shell.title,
-      updatedAt: shell.updatedAt,
-      attention: threadAttention({ ...shell, lastVisitedAt: input.lastVisitedAt(shell) }),
-    };
+    const thread = workThreadOf(shell, input.lastVisitedAt);
     for (const link of shell.records) {
       const key = threadRecordKeyOf(link);
       if (!records.has(key)) records.set(key, { record: link, detail: null });
@@ -281,4 +298,91 @@ function rankWorkList(items: ReadonlyArray<WorkItem>, now: number): WorkList {
       .map((section) => ({ section, items: sorted[section] })),
     count: items.length,
   };
+}
+
+/** Where work sits in the rail: what needs the user, what the agent is doing, what comes next. */
+export type RailGroup = "waiting" | "working" | "next" | "other";
+
+export type RailEntry =
+  | { readonly kind: "customer"; readonly item: WorkItem }
+  | { readonly kind: "thread"; readonly thread: WorkThread };
+
+export interface Rail {
+  readonly groups: ReadonlyArray<{
+    readonly group: RailGroup;
+    readonly entries: ReadonlyArray<RailEntry>;
+  }>;
+}
+
+/** Conversations about no customer; older ones stay one search away. */
+const OTHER_LIMIT = 15;
+
+/**
+ * The work rail: customers and conversations about nothing in particular, side by side.
+ * Agents' own child threads and workflow runs belong to the work that started them.
+ */
+export function buildRail(input: {
+  readonly list: WorkList;
+  readonly shells: ReadonlyArray<WorkShell>;
+  readonly lastVisitedAt: (thread: WorkShell) => string | undefined;
+}): Rail {
+  const groups: Record<RailGroup, RailEntry[]> = { waiting: [], working: [], next: [], other: [] };
+  for (const { section, items } of input.list.sections) {
+    for (const item of items) {
+      const group: RailGroup =
+        section === "waiting"
+          ? "waiting"
+          : item.threads.some((thread) => thread.working)
+            ? "working"
+            : "next";
+      groups[group].push({ kind: "customer", item });
+    }
+  }
+  const loose = input.shells
+    .filter(
+      (shell) =>
+        shell.archivedAt === null &&
+        !shell.records?.length &&
+        !shell.linkOrigin &&
+        !shell.workflowRun,
+    )
+    .map((shell) => workThreadOf(shell, input.lastVisitedAt))
+    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  let others = 0;
+  for (const thread of loose) {
+    if (thread.attention !== null) groups.waiting.push({ kind: "thread", thread });
+    else if (thread.working) groups.working.push({ kind: "thread", thread });
+    else if (others++ < OTHER_LIMIT) groups.other.push({ kind: "thread", thread });
+  }
+  const order: ReadonlyArray<RailGroup> = ["waiting", "working", "next", "other"];
+  return {
+    groups: order
+      .filter((group) => groups[group].length > 0)
+      .map((group) => ({ group, entries: groups[group] })),
+  };
+}
+
+/** The customer a thread belongs to, for the header above its conversation. */
+export function customerOfThread(
+  list: WorkList,
+  thread: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId },
+): WorkItem | null {
+  for (const { items } of list.sections) {
+    for (const item of items) {
+      if (
+        item.threads.some(
+          (candidate) =>
+            candidate.environmentId === thread.environmentId &&
+            candidate.threadId === thread.threadId,
+        )
+      )
+        return item;
+    }
+  }
+  return null;
+}
+
+/** The customer's name in the URL: readable, and unique across one rep's book. */
+export function customerParamOf(item: Pick<WorkItem, "record">): string {
+  return `${item.record.entity}:${item.record.id.toLowerCase()}`;
 }

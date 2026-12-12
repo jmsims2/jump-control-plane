@@ -56,7 +56,7 @@ export default function WorkflowThreadPane({
 }
 
 /** A thread's full chat inside another page; the diff panel and terminal open the thread view. */
-export function EmbeddedThreadPane({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+function EmbeddedThreadPane({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const openThreadPage = useOpenThreadPage();
   const shell = useQuietThreadShell(threadRef);

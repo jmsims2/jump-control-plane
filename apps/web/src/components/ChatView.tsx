@@ -168,6 +168,7 @@ import {
   useState,
 } from "react";
 import { BackgroundThreadContext } from "./chat/backgroundThread";
+import { ThreadCustomerBar } from "./records/CustomerBar";
 import { WorkspaceMutationIdContext } from "./chat/ChatMarkdownMedia";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
@@ -4015,6 +4016,10 @@ export default function ChatView(props: ChatViewProps) {
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
             />
           </header>
+        )}
+
+        {embedded || backgroundThread || !isServerThread || activeThreadRef === null ? null : (
+          <ThreadCustomerBar threadRef={activeThreadRef} />
         )}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">

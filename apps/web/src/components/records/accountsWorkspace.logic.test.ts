@@ -7,7 +7,13 @@ import {
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildWorkList, openingThread, whyNow, type WorkShell } from "./accountsWorkspace.logic";
+import {
+  buildRail,
+  buildWorkList,
+  openingThread,
+  whyNow,
+  type WorkShell,
+} from "./accountsWorkspace.logic";
 
 const HOST = "club.crm.dynamics.com";
 const ENV = EnvironmentId.make("local");
@@ -72,6 +78,11 @@ function shell(
     hasPendingUserInput: false,
     pendingSubagentRequest: null,
     latestRun: null,
+    hasActionableProposedPlan: false,
+    interactionMode: "default",
+    runtime: null,
+    linkOrigin: null,
+    workflowRun: null,
     ...extra,
   };
 }
@@ -164,5 +175,38 @@ describe("buildWorkList", () => {
     expect(whyNow({ ...renewalItem, threads: [] }, NOW)).toEqual({ kind: "closes", days: 12 });
     expect(whyNow(quietItem, NOW)).toEqual({ kind: "quiet", days: 41 });
     expect(openingThread(renewalItem)?.threadId).toBe("asking");
+  });
+});
+
+describe("buildRail", () => {
+  it("puts customers and loose conversations side by side by what they need", () => {
+    const waiting = opportunity(30, { closeDate: "2027-03-01" });
+    const busy = opportunity(31, { closeDate: "2026-12-20" });
+    const next = opportunity(32, { closeDate: "2026-12-25" });
+    const shells = [
+      shell("w", [link(waiting)], { hasPendingUserInput: true }),
+      shell("b", [link(busy)], { remoteWorking: true }),
+      shell("loose-asks", [], { hasPendingApprovals: true }),
+      shell("loose-old", [], { updatedAt: "2026-12-01T00:00:00Z" }),
+      shell("loose-new", [], { updatedAt: "2026-12-11T06:00:00Z" }),
+      shell("child", [], { linkOrigin: { label: "parent" } as WorkShell["linkOrigin"] }),
+    ];
+    const list = build([waiting, busy, next], shells);
+    const rail = buildRail({ list, shells, lastVisitedAt: (s) => s.lastVisitedAt ?? undefined });
+    expect(
+      Object.fromEntries(
+        rail.groups.map(({ group, entries }) => [
+          group,
+          entries.map((entry) =>
+            entry.kind === "customer" ? entry.item.record.title : entry.thread.title,
+          ),
+        ]),
+      ),
+    ).toEqual({
+      waiting: ["Renewal 30", "Thread loose-asks"],
+      working: ["Renewal 31"],
+      next: ["Renewal 32"],
+      other: ["Thread loose-new", "Thread loose-old"],
+    });
   });
 });
