@@ -77,6 +77,7 @@ const make = Effect.gen(function* () {
             title: detail.title,
             linkedBy: "agent",
             ...(input.nextStep === undefined ? {} : { nextStep: input.nextStep }),
+            ...(input.facts === undefined ? {} : { facts: input.facts }),
           })
           .pipe(Effect.catchCause(linkFailure));
         return {

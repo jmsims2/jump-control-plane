@@ -10,13 +10,15 @@ A season-ticket account executive's day starts from their book of business: rene
 
 1. **One work rail.** The app's only navigation is a single rail of work, grouped by what it needs from the rep: **Waiting on you** (approval, an answer, an error, or an unread result), **Working** (an agent is on it), **Up next** (customers by renewal date and silence), and **Other work** (recent conversations not about a customer). Customers and loose conversations sit side by side. There is no separate thread list, no Accounts column, and no developer view.
 2. **Today is the home page.** It asks "What do you want to get done?", counts what's waiting and in progress, and shows the top items to start with.
-3. **The customer is the workspace.** Opening a customer opens its conversation in the normal thread view, under a short customer bar: the customer's name, why now, the latest **next step** with a **Do it** button, the plays, and tabs for the customer's other conversations. It opens on the conversation that needs the rep, else the latest. Stage, owner and amount stay in Dynamics, one click away.
+3. **The customer is the workspace.** Opening a customer opens its conversation in the normal thread view, under a short customer bar: the customer's name, why now, a row of **facts** grouped by the system they came from (Dynamics 365 stage, close date and amount, then what the agent found in Jump or the warehouse), the latest **next step** with a **Do it** button, the plays, and tabs for the customer's other conversations. It opens on the conversation that needs the rep, else the latest. The full record stays in Dynamics, one click away.
 4. **Plays send on one click.** Prep my call, Renewal plan, Find better seats, Draft follow-up, Log a call. A play sends into the open conversation. With none open, it starts a new one, titled after the play and the customer, linked to the record, on the project's default model. The server writes the request (`records.startPlay`): the rep reads it with the customer as a chip, and the record's ids and the request for a next step reach the agent as message context, out of sight.
-5. **The loop closes on the customer.** The agent sets a one-line next step through `link_record`'s `nextStep`. It shows on the customer, and **Do it** sends it back to the agent.
+5. **The loop closes on the customer.** The agent sets a one-line next step through `link_record`'s `nextStep`, and up to six facts through its `facts`. Both show on the customer, and **Do it** sends the next step back to the agent.
+6. **Every step names its system.** Agent steps carry a small tag for the system they touched (Dynamics 365, Jump, Snowflake). When a connector action needs approval, the card reads as the business action in that system, such as "Approve in Dynamics 365: Update record", with its fields below.
 
 ## Decisions
 
-- **Dynamics is the list and Jump is the depth.** The CRM knows who owns which customer and when each renewal closes, so it drives the worklist. Jump has events, inventory, offers, orders, payment plans and fan history, but no renewal or season-plan record and no suite tool. Plays tell the agent to pull Jump data each time. Nothing is cached.
+- **Dynamics is the list and Jump is the depth.** The CRM knows who owns which customer and when each renewal closes, so it drives the worklist. Jump has events, inventory, offers, orders, payment plans and fan history, but no renewal or season-plan record and no suite tool. Plays tell the agent to pull Jump data each time.
+- **Facts are what the agent reported, with source and date.** The agent already looks the customer up in Jump and the warehouse during a play, so it reports what it found through `link_record`, and the card shows each fact under its system with an "as of" date. This avoids building an account-to-fan mapping before we know which systems a club uses. The tool tells the agent to leave out what it did not find.
 - **A renewal is an open opportunity.** The opportunity's close date is the renewal deadline, and its value is the plan value.
 - **One rail, not a sidebar plus a page column.** The rail lists work items, not threads or records, so other personas can add their own kinds of item later without another column. A customer with no conversation opens a start page with its plays and an ask box.
 - **A customer's conversations stay separate threads.** Thread groups would fit, but they are a Labs setting. Record links already gather a customer's conversations.
@@ -24,7 +26,9 @@ A season-ticket account executive's day starts from their book of business: rene
 
 ## Not yet
 
-- **Jump facts on the account card:** seats, location, attendance trend and spend. These need a mapping from a Dynamics account to a Jump fan. Candidates are a Jump fan ID on the account, or a match by email.
+- **Facts without a conversation.** Facts appear only once an agent has worked the customer. Showing them up front needs a mapping from a Dynamics account to a Jump fan, such as a Jump fan ID on the account, or a match by email.
+- **An eval for `facts`.** The MCP tool-use eval does not cover the records tools or third-party connectors yet.
+- **Approvals on plays.** Plays run in the project's default runtime mode, which is full access, so approval cards rarely appear.
 - **An MCP tool for plays,** so agents and scheduled tasks can start one. The server service is ready for it.
 - **Mobile and the Nitro client:** Today and "Waiting on you" first.
 - **A scheduled morning brief** that writes the day's plan from the same worklist.

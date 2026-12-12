@@ -452,7 +452,7 @@ function formatComposerContextProviderPayload(record: KnownComposerContextRecord
         `Dynamics 365 ${record.entity}: ${record.title}`,
         `${record.entity}id: ${record.id}`,
         `host: ${record.host}`,
-        "This conversation is linked to this record. Read it with your Dynamics tools. When you finish, call link_record with a one-line nextStep for the user.",
+        "This conversation is linked to this record. Read it with your Dynamics tools. When you finish, call link_record with a one-line nextStep for the user, and with facts for what you found about the customer in other systems, such as seats or attendance from Jump.",
       ].join("\n");
     case "environment":
       return [

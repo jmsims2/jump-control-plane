@@ -457,6 +457,23 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
     );
   });
 
+  it("asks to approve a connector tool as its action and fields, naming the system", () => {
+    assert.deepStrictEqual(
+      ClaudeAdapterV2.claudeConnectorApproval("mcp__dynamics__update_record", {
+        type: "record",
+        value: { tablename: "opportunity", item: { estimatedclosedate: "2027-01-15" }, note: "" },
+      }),
+      {
+        appName: "dynamics",
+        prompt: 'Update record\ntablename: opportunity\nitem: {"estimatedclosedate":"2027-01-15"}',
+      },
+    );
+    assert.equal(
+      ClaudeAdapterV2.claudeConnectorApproval("Bash", { type: "record", value: {} }),
+      undefined,
+    );
+  });
+
   it("keeps approval-required mode interactive with danger-full-access sandboxing", () => {
     const queryPolicy = ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
       ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({

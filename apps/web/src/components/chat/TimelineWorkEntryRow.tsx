@@ -42,6 +42,8 @@ import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { workGroupImageGallery } from "./markdownImageGallery";
 import { McpSignInAction } from "./McpSignInAction";
 import { useMcpServerIcon } from "./McpServerIconsContext";
+import { ToolSourceTags } from "./ToolSourceTags";
+import { integrationSources } from "./toolSources";
 import { McpSignInCard } from "./McpSignInCard";
 import * as DateTime from "effect/DateTime";
 import {
@@ -777,6 +779,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               </span>
             ) : null}
             {mcpSignIn}
+            <ToolSourceTags sources={integrationSources([workEntry.toolSource])} />
           </p>
         </div>
       }

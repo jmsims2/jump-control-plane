@@ -1549,6 +1549,66 @@
       }
     ]
   ],
+  "ae9f6f3f8b96b6e9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated the customer ", ["count"], " time"],
+        "other": ["Updated the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "4608056fb25f43fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update the customer ", ["count"], " time"],
+        "other": ["Tried to update the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a74cde7c51537294": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Unlinked ", ["count"], " customer record"],
+        "other": ["Unlinked ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "3670c2de2b5b4176": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to unlink ", ["count"], " customer record"],
+        "other": ["Tried to unlink ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "5f92b33c9f55657e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked linked customers ", ["count"], " time"],
+        "other": ["Checked linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a0d22bc259cf0c88": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check linked customers ", ["count"], " time"],
+        "other": ["Tried to check linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
   "5c1b76d71d997bd9": [
     [
       "count",
@@ -9213,13 +9273,6 @@
   "5ccdfad88d67abce": "スレッドのパンくずリスト",
   "e250dd3ecc9f364a": ["親スレッドを開く: ", ["title"]],
   "8db02b98d4297404": [["title"], " のスレッド操作"],
-  "6776c8c65bce6d94": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " で新しいスレッド"
-  ],
   "618698958b0620de": [
     "リンクされた環境を通じて ",
     {
@@ -10674,6 +10727,8 @@
   "77dfbefcf82a7a2e": "権限のリクエスト",
   "d59f43c16eeb635a": "アプリのアクセスの承認",
   "bc19acf16bc1916c": "アプリのアクセスのリクエスト",
+  "afeb2c64568b12c8": ["Approve in ", ["system"]],
+  "c1e424b1544bf550": "詳細",
   "b7419ed1c775db7e": "プロバイダーのプロセスが終了しています。応答するには実行を中断または再起動してください。",
   "d7dd8bda8962c48f": "貼り付けたテキスト",
   "799ec087e40f686e": "ファイル",
@@ -12781,7 +12836,6 @@
   "0275eb1124b6ad4a": "次に設定",
   "8eacea665a81477b": "未設定",
   "2fd5c6bab62300f4": "更新",
-  "c1e424b1544bf550": "詳細",
   "5104a3fd52b9baa2": [["agent"], " をセットアップ"],
   "263bbf1f89b24081": ["インストール中 · ", ["downloaded"], " / ", ["total"], " MB"],
   "dda722035074c27b": ["ステップ ", ["step"], "/", ["total"]],
@@ -15017,6 +15071,7 @@
   "77cca38a9eae6f55": ["Conversations about ", ["customer"]],
   "8cdf3149e14f6e05": ["Open ", ["title"], " in Dynamics 365"],
   "202ffba168a876be": "Open in Dynamics 365",
+  "be97acf3522c3226": ["as of ", ["date"]],
   "e70d992b367e6415": "New",
   "5efd19e681181369": "Today",
   "0a6ef2973af3cfee": "What do you want to get done?",
@@ -21013,6 +21068,13 @@
   "47b0ec14afc8d78e": "、失敗",
   "d65c42826207b5ea": "、完了",
   "ed6d7d499e49f776": "、作業中",
+  "6776c8c65bce6d94": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " で新しいスレッド"
+  ],
   "2a75a0477e58f02c": ["プロジェクト: ", ["projects"]],
   "a39800db88f2d5c6": [["project"], " のプロジェクト設定"],
   "e2d530b6975f1016": "プロバイダーの更新通知を閉じる",

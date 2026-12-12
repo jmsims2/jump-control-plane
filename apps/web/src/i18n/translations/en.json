@@ -1646,6 +1646,66 @@
       }
     ]
   ],
+  "ae9f6f3f8b96b6e9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated the customer ", ["count"], " time"],
+        "other": ["Updated the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "4608056fb25f43fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update the customer ", ["count"], " time"],
+        "other": ["Tried to update the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a74cde7c51537294": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Unlinked ", ["count"], " customer record"],
+        "other": ["Unlinked ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "3670c2de2b5b4176": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to unlink ", ["count"], " customer record"],
+        "other": ["Tried to unlink ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "5f92b33c9f55657e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked linked customers ", ["count"], " time"],
+        "other": ["Checked linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a0d22bc259cf0c88": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check linked customers ", ["count"], " time"],
+        "other": ["Tried to check linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
   "5c1b76d71d997bd9": [
     [
       "count",
@@ -9564,13 +9624,6 @@
   "5ccdfad88d67abce": "Thread breadcrumb",
   "e250dd3ecc9f364a": ["Open parent thread: ", ["title"]],
   "8db02b98d4297404": ["Thread actions for ", ["title"]],
-  "6776c8c65bce6d94": [
-    "New thread in ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "618698958b0620de": [
     "Started by an agent on ",
     {
@@ -11028,6 +11081,8 @@
   "77dfbefcf82a7a2e": "Permission request",
   "d59f43c16eeb635a": "App access approval",
   "bc19acf16bc1916c": "App access request",
+  "afeb2c64568b12c8": ["Approve in ", ["system"]],
+  "c1e424b1544bf550": "Details",
   "b7419ed1c775db7e": "Provider process is gone. Interrupt or restart the run to respond.",
   "d7dd8bda8962c48f": "Pasted text",
   "799ec087e40f686e": "File",
@@ -13146,7 +13201,6 @@
   "0275eb1124b6ad4a": "Up next",
   "8eacea665a81477b": "Not set up",
   "2fd5c6bab62300f4": "Update",
-  "c1e424b1544bf550": "Details",
   "5104a3fd52b9baa2": ["Set up ", ["agent"]],
   "263bbf1f89b24081": ["Installing · ", ["downloaded"], " of ", ["total"], " MB"],
   "dda722035074c27b": ["Step ", ["step"], " of ", ["total"]],
@@ -15612,6 +15666,7 @@
   "77cca38a9eae6f55": ["Conversations about ", ["customer"]],
   "8cdf3149e14f6e05": ["Open ", ["title"], " in Dynamics 365"],
   "202ffba168a876be": "Open in Dynamics 365",
+  "be97acf3522c3226": ["as of ", ["date"]],
   "e70d992b367e6415": "New",
   "5efd19e681181369": "Today",
   "0a6ef2973af3cfee": "What do you want to get done?",
@@ -21674,6 +21729,13 @@
   "47b0ec14afc8d78e": ", failed",
   "d65c42826207b5ea": ", done",
   "ed6d7d499e49f776": ", working",
+  "6776c8c65bce6d94": [
+    "New thread in ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "2a75a0477e58f02c": ["Projects: ", ["projects"]],
   "a39800db88f2d5c6": ["Project settings for ", ["project"]],
   "e2d530b6975f1016": "Dismiss provider update notice",

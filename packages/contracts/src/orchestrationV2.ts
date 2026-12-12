@@ -66,7 +66,12 @@ import {
 } from "./checkpointDiff.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { ThreadIssueKey, ThreadIssueLink, ThreadIssueLinkSource } from "./issue.ts";
-import { ThreadRecordKey, ThreadRecordLink, ThreadRecordLinkSource } from "./record.ts";
+import {
+  RecordFacts,
+  ThreadRecordKey,
+  ThreadRecordLink,
+  ThreadRecordLinkSource,
+} from "./record.ts";
 import {
   ThreadLinkedPullRequest,
   ThreadPullRequestLink,
@@ -3952,6 +3957,8 @@ export const OrchestrationV2Command = Schema.Union([
     linkedBy: ThreadRecordLinkSource,
     /** Sets the link's next step; on a linked record it replaces the one there. */
     nextStep: Schema.optional(TrimmedNonEmptyString),
+    /** Replaces the link's facts, when given. */
+    facts: Schema.optional(RecordFacts),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.record.unlink"),

@@ -114,14 +114,19 @@ describe("buildWorkList", () => {
     });
   });
 
-  it("gathers an account's conversations and latest next step onto its opportunity", () => {
+  it("gathers an account's conversations, next step and facts onto its opportunity", () => {
     const customer = account(10);
     const renewal = opportunity(11, { accountId: customer.id, closeDate: "2027-05-01" });
     const list = build(
       [customer, renewal],
       [
         shell("old", [
-          link(customer, { nextStep: "Send seat map", nextStepAt: "2026-12-01T00:00:00Z" }),
+          link(customer, {
+            nextStep: "Send seat map",
+            nextStepAt: "2026-12-01T00:00:00Z",
+            facts: [{ label: "Seats", value: "Sec 112, 4 seats", source: "Jump" }],
+            factsAt: "2026-12-01T00:00:00Z",
+          }),
         ]),
         shell("new", [
           link(renewal, { nextStep: "Call Dana Tue", nextStepAt: "2026-12-10T00:00:00Z" }),
@@ -132,6 +137,7 @@ describe("buildWorkList", () => {
     expect(items.map((item) => item.record.title)).toEqual(["Renewal 11"]);
     expect(items[0]?.threads.map((t) => t.title)).toEqual(["Thread old", "Thread new"]);
     expect(items[0]?.nextStep?.text).toBe("Call Dana Tue");
+    expect(items[0]?.facts?.items.map((fact) => fact.value)).toEqual(["Sec 112, 4 seats"]);
   });
 
   it("keeps records linked in conversations even when Dynamics lists nothing", () => {

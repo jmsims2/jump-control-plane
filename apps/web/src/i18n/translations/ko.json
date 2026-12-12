@@ -1513,6 +1513,66 @@
       }
     ]
   ],
+  "ae9f6f3f8b96b6e9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated the customer ", ["count"], " time"],
+        "other": ["Updated the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "4608056fb25f43fe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update the customer ", ["count"], " time"],
+        "other": ["Tried to update the customer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a74cde7c51537294": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Unlinked ", ["count"], " customer record"],
+        "other": ["Unlinked ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "3670c2de2b5b4176": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to unlink ", ["count"], " customer record"],
+        "other": ["Tried to unlink ", ["count"], " customer records"]
+      }
+    ]
+  ],
+  "5f92b33c9f55657e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked linked customers ", ["count"], " time"],
+        "other": ["Checked linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
+  "a0d22bc259cf0c88": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check linked customers ", ["count"], " time"],
+        "other": ["Tried to check linked customers ", ["count"], " times"]
+      }
+    ]
+  ],
   "5c1b76d71d997bd9": [
     [
       "count",
@@ -9112,13 +9172,6 @@
   "5ccdfad88d67abce": "스레드 탐색 경로",
   "e250dd3ecc9f364a": ["상위 스레드 열기: ", ["title"]],
   "8db02b98d4297404": [["title"], " 스레드 작업"],
-  "6776c8c65bce6d94": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "에서 새 스레드"
-  ],
   "618698958b0620de": [
     "연결된 환경을 통해 ",
     {
@@ -10537,6 +10590,8 @@
   "77dfbefcf82a7a2e": "권한 요청",
   "d59f43c16eeb635a": "앱 액세스 승인",
   "bc19acf16bc1916c": "앱 액세스 요청",
+  "afeb2c64568b12c8": ["Approve in ", ["system"]],
+  "c1e424b1544bf550": "세부 정보",
   "b7419ed1c775db7e": "제공자 프로세스가 종료되었습니다. 응답하려면 실행을 중단하거나 다시 시작하세요.",
   "d7dd8bda8962c48f": "붙여 넣은 텍스트",
   "799ec087e40f686e": "파일",
@@ -12631,7 +12686,6 @@
   "0275eb1124b6ad4a": "다음 차례",
   "8eacea665a81477b": "설정 안 됨",
   "2fd5c6bab62300f4": "업데이트",
-  "c1e424b1544bf550": "세부 정보",
   "5104a3fd52b9baa2": [["agent"], " 설정"],
   "263bbf1f89b24081": ["설치 중 · ", ["total"], "MB 중 ", ["downloaded"], "MB"],
   "dda722035074c27b": [["step"], "/", ["total"], "단계"],
@@ -14941,6 +14995,7 @@
   "77cca38a9eae6f55": ["Conversations about ", ["customer"]],
   "8cdf3149e14f6e05": ["Open ", ["title"], " in Dynamics 365"],
   "202ffba168a876be": "Open in Dynamics 365",
+  "be97acf3522c3226": ["as of ", ["date"]],
   "e70d992b367e6415": "New",
   "5efd19e681181369": "Today",
   "0a6ef2973af3cfee": "What do you want to get done?",
@@ -20853,6 +20908,13 @@
   "47b0ec14afc8d78e": ", 실패",
   "d65c42826207b5ea": ", 완료",
   "ed6d7d499e49f776": ", 작업 중",
+  "6776c8c65bce6d94": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "에서 새 스레드"
+  ],
   "2a75a0477e58f02c": ["프로젝트: ", ["projects"]],
   "a39800db88f2d5c6": [["project"], " 프로젝트 설정"],
   "e2d530b6975f1016": "제공자 업데이트 알림 닫기",

@@ -66,6 +66,12 @@ export function useRecordPresentation(
         : gt({ context: "CRM record type: a potential sale" })`Opportunity`,
     stage: detail?.stage ?? null,
     problem,
+    /** What the CRM says about the deal, for the customer card. */
+    dealFacts: [
+      detail?.stage?.name,
+      closeDate === undefined ? undefined : gt`Closes ${{ date: closeDate }}`,
+      detail?.amount,
+    ].filter((part): part is string => part !== undefined),
     meta: [
       detail?.account,
       detail?.owner,

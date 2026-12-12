@@ -26,6 +26,20 @@ export type ThreadRecordKey = typeof ThreadRecordKey.Type;
 export const ThreadRecordLinkSource = Schema.Literals(["manual", "agent"]);
 export type ThreadRecordLinkSource = typeof ThreadRecordLinkSource.Type;
 
+/**
+ * Something the agent learned about a record's customer in a system other than the CRM, such as
+ * seats or attendance from Jump. It is as of when the agent reported it, not live.
+ */
+export const RecordFact = Schema.Struct({
+  label: TrimmedNonEmptyString.check(Schema.isMaxLength(40)),
+  value: TrimmedNonEmptyString.check(Schema.isMaxLength(120)),
+  /** The system it came from, such as "Jump" or "Snowflake". */
+  source: TrimmedNonEmptyString.check(Schema.isMaxLength(40)),
+});
+export type RecordFact = typeof RecordFact.Type;
+
+export const RecordFacts = Schema.Array(RecordFact).check(Schema.isMaxLength(6));
+
 export const ThreadRecordLink = Schema.Struct({
   ...ThreadRecordKey.fields,
   /** As the source named the record when it was linked; reading it gives the live state. */
@@ -35,11 +49,29 @@ export const ThreadRecordLink = Schema.Struct({
   /** What the thread says happens next with this record, such as "Call Dana Tuesday about seats". */
   nextStep: Schema.optional(TrimmedNonEmptyString),
   nextStepAt: Schema.optional(IsoDateTime),
+  facts: Schema.optional(RecordFacts),
+  factsAt: Schema.optional(IsoDateTime),
 });
 export type ThreadRecordLink = typeof ThreadRecordLink.Type;
 
 export function threadRecordKeyOf(key: ThreadRecordKey): string {
   return `${key.source}\u0000${key.host.trim().toLowerCase()}\u0000${key.entity}\u0000${key.id.trim().toLowerCase()}`;
+}
+
+export function recordFactsEqual(
+  left: ReadonlyArray<RecordFact>,
+  right: ReadonlyArray<RecordFact> | undefined,
+): boolean {
+  return (
+    right !== undefined &&
+    left.length === right.length &&
+    left.every(
+      (fact, index) =>
+        fact.label === right[index]?.label &&
+        fact.value === right[index]?.value &&
+        fact.source === right[index]?.source,
+    )
+  );
 }
 
 export function threadRecordKeysEqual(left: ThreadRecordKey, right: ThreadRecordKey): boolean {

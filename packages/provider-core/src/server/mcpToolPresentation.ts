@@ -68,3 +68,35 @@ export function mcpToolPresentation(input: {
     },
   };
 }
+
+/**
+ * A connector tool's approval: the system it acts in, and the action with its fields, so a person
+ * approves "Update record" in Dynamics rather than a raw tool call. T3's own tools return nothing.
+ */
+export function mcpConnectorApproval(input: {
+  readonly serverName?: string;
+  readonly toolName: string;
+  readonly input: unknown;
+}): { readonly appName: string; readonly prompt: string } | undefined {
+  const presentation = mcpToolPresentation({
+    serverName: input.serverName,
+    toolName: input.toolName,
+  });
+  if (presentation.toolSource === undefined || presentation.title === undefined) return undefined;
+  const action = presentation.title.charAt(0).toUpperCase() + presentation.title.slice(1);
+  const fields =
+    typeof input.input === "object" && input.input !== null && !Array.isArray(input.input)
+      ? Object.entries(input.input)
+          .filter(([, value]) => value !== undefined && value !== null && value !== "")
+          .slice(0, 8)
+          .map(([key, value]) => `${key}: ${approvalFieldText(value)}`)
+      : [];
+  return { appName: presentation.toolSource.name, prompt: [action, ...fields].join("\n") };
+}
+
+function approvalFieldText(value: unknown): string {
+  const text = (typeof value === "string" ? value : (JSON.stringify(value) ?? String(value)))
+    .replace(/\s+/gu, " ")
+    .trim();
+  return text.length <= 160 ? text : `${Array.from(text).slice(0, 157).join("")}...`;
+}

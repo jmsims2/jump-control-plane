@@ -7,6 +7,8 @@
  */
 import {
   CommandId,
+  recordFactsEqual,
+  type RecordFact,
   threadRecordKeysEqual,
   type ThreadId,
   type ThreadRecordKey,
@@ -25,12 +27,13 @@ export interface LinkThreadRecordInput {
   readonly title: string;
   readonly linkedBy: ThreadRecordLinkSource;
   readonly nextStep?: string;
+  readonly facts?: ReadonlyArray<RecordFact>;
 }
 
 export class ThreadRecordService extends Context.Service<
   ThreadRecordService,
   {
-    /** Linking a linked record only replaces its next step, when one is given. */
+    /** Linking a linked record only replaces its next step and facts, when given. */
     readonly link: (
       input: LinkThreadRecordInput,
     ) => Effect.Effect<{ readonly alreadyLinked: boolean }, Orchestrator.OrchestratorV2Error>;
@@ -64,9 +67,10 @@ const make = Effect.gen(function* () {
     function* (input) {
       const existing = yield* linkOf(input.threadId, input.key);
       const alreadyLinked = existing !== undefined;
-      if (alreadyLinked && (input.nextStep === undefined || input.nextStep === existing.nextStep)) {
-        return { alreadyLinked };
-      }
+      const stepChanged = input.nextStep !== undefined && input.nextStep !== existing?.nextStep;
+      const factsChanged =
+        input.facts !== undefined && !recordFactsEqual(input.facts, existing?.facts);
+      if (alreadyLinked && !stepChanged && !factsChanged) return { alreadyLinked };
       yield* orchestrator.dispatch({
         type: "thread.record.link",
         commandId: yield* commandId("link", input.threadId),
@@ -75,6 +79,7 @@ const make = Effect.gen(function* () {
         title: input.title,
         linkedBy: input.linkedBy,
         ...(input.nextStep === undefined ? {} : { nextStep: input.nextStep }),
+        ...(input.facts === undefined ? {} : { facts: input.facts }),
       });
       return { alreadyLinked };
     },

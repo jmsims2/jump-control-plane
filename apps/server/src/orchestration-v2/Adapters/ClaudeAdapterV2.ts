@@ -246,6 +246,7 @@ import {
 } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import {
+  mcpConnectorApproval,
   mcpToolPresentation,
   normalizeMcpText,
 } from "@t3tools/provider-core/server/mcpToolPresentation";
@@ -5059,6 +5060,13 @@ function webSearchResultsFromClaudeOutput(
 function withoutTrailingHighSurrogate(text: string): string {
   const last = text.charCodeAt(text.length - 1);
   return last >= 0xd800 && last <= 0xdbff ? text.slice(0, -1) : text;
+}
+
+export function claudeConnectorApproval(toolName: string, input: ClaudeNativeToolInput) {
+  return mcpConnectorApproval({
+    toolName: toolName.replace(/^mcp__claude_ai_/u, "mcp__"),
+    input: claudeNativeToolInputValue(input),
+  });
 }
 
 function summarizeClaudeToolRequest(toolName: string, input: ClaudeNativeToolInput): string {
@@ -14479,9 +14487,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           }
 
           const requestKind = providerRequestKindFromClaudeTool(toolName);
+          const connector = claudeConnectorApproval(toolName, nativeToolInput);
           // The user approves the command itself; Claude's title and description only summarize it.
           const command = inputRecordValue(nativeToolInput, "command");
           const prompt =
+            connector?.prompt ??
             (typeof command === "string" && command.trim() !== "" ? command : undefined) ??
             callbackOptions.title ??
             callbackOptions.description ??
@@ -14493,6 +14503,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             nativeRequestId,
             requestKind,
             prompt,
+            ...(connector === undefined ? {} : { appName: connector.appName }),
             presentation: claudeApprovalPresentation({
               permissionMode: context.queryPolicy.permissionMode,
               prompt,

@@ -1,18 +1,21 @@
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId, RecordFact, ScopedThreadRef } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT, useLocale, useMessages } from "gt-react";
+import type { ReactNode } from "react";
 import { ArrowUpRightIcon, PlusIcon, SignpostIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { buildThreadRouteParams } from "~/threadRoutes";
 
+import { SourceTag } from "../chat/ToolSourceTags";
 import { Button } from "../ui/button";
 import {
   customerOf,
   customerOfThread,
   customerParamOf,
   whyNow,
+  type WorkFacts,
   type WorkItem,
   type WorkThread,
 } from "./accountsWorkspace.logic";
@@ -49,7 +52,7 @@ export function CustomerBar({
   const m = useMessages();
   const whyNowLabel = useWhyNowLabel();
   const { run, busy } = usePlayRunner(item, environmentId, conversation);
-  const { url, problem } = useRecordPresentation(item.record, environmentId);
+  const { url, problem, dealFacts } = useRecordPresentation(item.record, environmentId);
   const customer = customerOf(item);
   const nextStep = item.nextStep;
   // The next step has its own line, so the header says why else the customer matters now.
@@ -103,6 +106,7 @@ export function CustomerBar({
           <ArrowUpRightIcon aria-hidden />
         </Button>
       </div>
+      <CustomerFacts dealFacts={dealFacts} facts={item.facts} />
       <div className="-mx-1 flex min-w-0 items-center gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
         {nextStep !== null ? (
           <Button
@@ -131,6 +135,67 @@ export function CustomerBar({
         ))}
       </div>
     </section>
+  );
+}
+
+/**
+ * The customer at a glance, grouped by the system each fact comes from: the CRM's live deal state,
+ * then what the agent last found elsewhere, dated because it is not live.
+ */
+function CustomerFacts({
+  dealFacts,
+  facts,
+}: {
+  dealFacts: ReadonlyArray<string>;
+  facts: WorkFacts | null;
+}) {
+  const gt = useGT();
+  const locale = useLocale();
+  const bySource = new Map<string, Array<RecordFact>>();
+  for (const fact of facts?.items ?? []) {
+    bySource.set(fact.source, [...(bySource.get(fact.source) ?? []), fact]);
+  }
+  if (dealFacts.length === 0 && bySource.size === 0) return null;
+  const asOf =
+    facts === null
+      ? null
+      : new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(
+          new Date(facts.at),
+        );
+  return (
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
+      {dealFacts.length > 0 ? (
+        <FactGroup source="Dynamics 365">
+          {dealFacts.map((fact) => (
+            <span key={fact} className="shrink-0 text-foreground/85">
+              {fact}
+            </span>
+          ))}
+        </FactGroup>
+      ) : null}
+      {[...bySource].map(([source, group]) => (
+        <FactGroup key={source} source={source}>
+          {group.map((fact) => (
+            <span key={fact.label} className="shrink-0">
+              <span className="text-muted-foreground">{fact.label} </span>
+              <span className="text-foreground/85">{fact.value}</span>
+            </span>
+          ))}
+        </FactGroup>
+      ))}
+      {asOf === null ? null : (
+        <span className="shrink-0 text-muted-foreground/80">{gt`as of ${{ date: asOf }}`}</span>
+      )}
+    </div>
+  );
+}
+
+function FactGroup({ source, children }: { source: string; children: ReactNode }) {
+  return (
+    <div className="flex shrink-0 items-baseline gap-2">
+      <SourceTag>{source}</SourceTag>
+      {children}
+    </div>
   );
 }
 

@@ -9,6 +9,7 @@ import {
   type EnvironmentId,
   type OwnedRecord,
   type RecordDetail,
+  type RecordFact,
   type ThreadId,
   type ThreadRecordKey,
   type ThreadRecordLink,
@@ -35,6 +36,12 @@ export interface WorkNextStep {
   readonly threadTitle: string;
 }
 
+/** What the agent last reported about the customer from other systems, as of `at`. */
+export interface WorkFacts {
+  readonly items: ReadonlyArray<RecordFact>;
+  readonly at: string;
+}
+
 export interface WorkItem {
   readonly key: string;
   readonly record: ThreadRecordKey & { readonly title: string };
@@ -43,6 +50,7 @@ export interface WorkItem {
   /** Threads on this record, or on its account and the account's other opportunities. */
   readonly threads: ReadonlyArray<WorkThread>;
   readonly nextStep: WorkNextStep | null;
+  readonly facts: WorkFacts | null;
   readonly lastActivityAt: string | null;
 }
 
@@ -151,6 +159,7 @@ export function buildWorkList(input: {
 
   const threadsByRecord = new Map<string, WorkThread[]>();
   const stepsByRecord = new Map<string, WorkNextStep>();
+  const factsByRecord = new Map<string, WorkFacts>();
   for (const shell of input.shells) {
     if (shell.archivedAt !== null || !shell.records?.length) continue;
     const thread = workThreadOf(shell, input.lastVisitedAt);
@@ -163,18 +172,30 @@ export function buildWorkList(input: {
       if (step !== null && (current === undefined || step.at > current.at)) {
         stepsByRecord.set(key, step);
       }
+      const facts = factsOf(link);
+      const currentFacts = factsByRecord.get(key);
+      if (facts !== null && (currentFacts === undefined || facts.at > currentFacts.at)) {
+        factsByRecord.set(key, facts);
+      }
     }
   }
 
-  const groups = new Map<string, { threads: Map<string, WorkThread>; step: WorkNextStep | null }>();
+  const groups = new Map<
+    string,
+    { threads: Map<string, WorkThread>; step: WorkNextStep | null; facts: WorkFacts | null }
+  >();
   for (const [key, { record, detail }] of records) {
     const groupKey = groupKeyOf(record, detail);
-    const group = groups.get(groupKey) ?? { threads: new Map(), step: null };
+    const group = groups.get(groupKey) ?? { threads: new Map(), step: null, facts: null };
     for (const thread of threadsByRecord.get(key) ?? []) {
       group.threads.set(`${thread.environmentId}:${thread.threadId}`, thread);
     }
     const step = stepsByRecord.get(key);
     if (step !== undefined && (group.step === null || step.at > group.step.at)) group.step = step;
+    const facts = factsByRecord.get(key);
+    if (facts !== undefined && (group.facts === null || facts.at > group.facts.at)) {
+      group.facts = facts;
+    }
     groups.set(groupKey, group);
   }
 
@@ -190,6 +211,7 @@ export function buildWorkList(input: {
       detail,
       threads,
       nextStep: group?.step ?? null,
+      facts: group?.facts ?? null,
       lastActivityAt: later(detail?.modifiedAt ?? null, threads[0]?.updatedAt ?? null),
     });
   }
@@ -199,6 +221,11 @@ export function buildWorkList(input: {
 function nextStepOf(link: ThreadRecordLink, threadTitle: string): WorkNextStep | null {
   if (link.nextStep === undefined) return null;
   return { text: link.nextStep, at: link.nextStepAt ?? link.linkedAt, threadTitle };
+}
+
+function factsOf(link: ThreadRecordLink): WorkFacts | null {
+  if (!link.facts?.length) return null;
+  return { items: link.facts, at: link.factsAt ?? link.linkedAt };
 }
 
 /** An account with an open opportunity is worked through the opportunity, so it isn't listed twice. */
