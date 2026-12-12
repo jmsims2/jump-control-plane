@@ -12,7 +12,7 @@ import {
 } from "../CommandPalette.logic";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { pickSnoozePreset, resolveSnoozePresets } from "../Sidebar.snooze";
-import { customerOf, customerOfThread } from "./accountsWorkspace.logic";
+import { customerOf, customerOfThread, customerSnoozePresets } from "./accountsWorkspace.logic";
 import { useCustomerSnooze } from "./useCustomerSnooze";
 import { useWorkList } from "./useWorkList";
 
@@ -29,7 +29,9 @@ export function useCommandPaletteCustomerActions(
   if (item === null || environmentId === null || !allowed) return [];
 
   const customer = customerOf(item);
-  const presets = resolveSnoozePresets(new Date(now), timestampFormat, environmentId, m);
+  const presets = customerSnoozePresets(
+    resolveSnoozePresets(new Date(now), timestampFormat, environmentId, m),
+  );
   const snoozeTitle = gt`Snooze ${{ customer }}`;
   const items: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];
   if (item.snooze !== null && item.snooze.kind !== "back") {

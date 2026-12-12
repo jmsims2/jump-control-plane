@@ -236,6 +236,20 @@ describe("customer snoozes", () => {
       waiting: ["Renewal 4"],
       book: ["Renewal 2", "Renewal 3"],
     });
+
+    const dueNow = opportunity(5, { closeDate: "2026-12-20" });
+    const wokenList = build(
+      [...owned, dueNow],
+      shells,
+      snoozes,
+      Date.parse("2026-12-12T13:30:00Z"),
+    );
+    const next = buildRail({ list: wokenList, shells, lastVisitedAt: () => undefined }).groups.find(
+      (group) => group.group === "next",
+    );
+    expect(
+      next?.entries.map((entry) => (entry.kind === "customer" ? entry.item.record.title : "")),
+    ).toEqual(["Renewal 2", "Renewal 3", "Renewal 5"]);
   });
 });
 

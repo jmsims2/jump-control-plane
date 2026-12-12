@@ -262,6 +262,13 @@ function snoozeOf(
   return somethingNew ? { kind: "back" } : { kind: "done", at };
 }
 
+/** "Done for now" already covers an open-ended snooze, so customers get only timed ones. */
+export function customerSnoozePresets<P extends { readonly id: string }>(
+  presets: ReadonlyArray<P>,
+): ReadonlyArray<P> {
+  return presets.filter((preset) => preset.id !== "indefinite");
+}
+
 /** Set aside and nothing about it needs the rep right now. */
 function isSetAside(item: WorkItem): boolean {
   return (
@@ -456,6 +463,15 @@ export function buildRail(input: {
     else if (thread.working) groups.working.push({ kind: "thread", thread });
     else if (others++ < OTHER_LIMIT) groups.other.push({ kind: "thread", thread });
   }
+  // Customers back from a snooze lead Up next, whichever section they ranked in.
+  groups.next = [
+    ...groups.next.filter(
+      (entry) => entry.kind === "customer" && entry.item.snooze?.kind === "back",
+    ),
+    ...groups.next.filter(
+      (entry) => entry.kind !== "customer" || entry.item.snooze?.kind !== "back",
+    ),
+  ];
   const order: ReadonlyArray<RailGroup> = [
     "waiting",
     "working",

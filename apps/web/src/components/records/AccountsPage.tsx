@@ -20,9 +20,9 @@ import { useWorkList } from "./useWorkList";
 export function CustomerStartPage({ customerKey }: { customerKey: string | undefined }) {
   const { list, environmentId, loading, now } = useWorkList();
   const item =
-    list.sections
-      .flatMap((section) => section.items)
-      .find((entry) => customerParamOf(entry) === customerKey) ?? null;
+    [...list.sections.flatMap((section) => section.items), ...list.snoozed, ...list.done].find(
+      (entry) => customerParamOf(entry) === customerKey,
+    ) ?? null;
   if (item === null || environmentId === null) {
     return loading ? null : <Navigate to="/" replace />;
   }

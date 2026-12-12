@@ -140,13 +140,10 @@ const make = Effect.gen(function* () {
           }),
         );
 
-  const list = Effect.gen(function* () {
-    const cutoff = DateTime.formatIso(
-      DateTime.subtract(yield* DateTime.now, { days: KEEP_WOKEN_DAYS }),
-    );
-    yield* sql`DELETE FROM customer_snoozes WHERE until IS NOT NULL AND until < ${cutoff}`;
-    return yield* listRows(undefined);
-  }).pipe(Effect.mapError(failed), Effect.withSpan("CustomerSnoozes.list"));
+  const list = listRows(undefined).pipe(
+    Effect.mapError(failed),
+    Effect.withSpan("CustomerSnoozes.list"),
+  );
 
   const snooze = Effect.fn("CustomerSnoozes.snooze")(function* (input: SnoozeCustomerInput) {
     const now = yield* nowMs;
@@ -158,6 +155,12 @@ const make = Effect.gen(function* () {
     }
     const previous = yield* find(input.record).pipe(Effect.mapError(failed));
     if (Option.isSome(previous)) yield* wakeThreads(previous.value, input.threadIds);
+    const cutoff = DateTime.formatIso(
+      DateTime.subtract(DateTime.makeUnsafe(now), { days: KEEP_WOKEN_DAYS }),
+    );
+    yield* sql`DELETE FROM customer_snoozes WHERE until IS NOT NULL AND until < ${cutoff}`.pipe(
+      Effect.mapError(failed),
+    );
     const row = normalized(input.record);
     const snoozedAt = DateTime.formatIso(DateTime.makeUnsafe(now));
     yield* sql`

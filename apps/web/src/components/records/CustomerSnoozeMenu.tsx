@@ -18,7 +18,7 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "../ui/menu";
-import type { WorkItem } from "./accountsWorkspace.logic";
+import { customerSnoozePresets, type WorkItem } from "./accountsWorkspace.logic";
 import { useCustomerSnooze } from "./useCustomerSnooze";
 
 /** Snooze a customer, mark them done for now, or bring them back; `trigger` opens it. */
@@ -40,7 +40,13 @@ export function CustomerSnoozeMenu({
   return (
     <Menu
       onOpenChange={(open) => {
-        if (open) setPresets(resolveSnoozePresets(new Date(), timestampFormat, environmentId, m));
+        if (open) {
+          setPresets(
+            customerSnoozePresets(
+              resolveSnoozePresets(new Date(), timestampFormat, environmentId, m),
+            ),
+          );
+        }
       }}
     >
       <MenuTrigger render={trigger} />
