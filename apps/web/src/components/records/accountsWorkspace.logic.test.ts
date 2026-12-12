@@ -2,6 +2,7 @@ import {
   EnvironmentId,
   RunId,
   ThreadId,
+  type CustomerSnooze,
   type OwnedRecord,
   type ThreadRecordLink,
 } from "@t3tools/contracts";
@@ -87,8 +88,31 @@ function shell(
   };
 }
 
-const build = (owned: ReadonlyArray<OwnedRecord>, shells: ReadonlyArray<WorkShell> = []) =>
-  buildWorkList({ owned, shells, lastVisitedAt: (s) => s.lastVisitedAt ?? undefined, now: NOW });
+const build = (
+  owned: ReadonlyArray<OwnedRecord>,
+  shells: ReadonlyArray<WorkShell> = [],
+  snoozes: ReadonlyArray<CustomerSnooze> = [],
+  now = NOW,
+) =>
+  buildWorkList({
+    owned,
+    shells,
+    lastVisitedAt: (s) => s.lastVisitedAt ?? undefined,
+    snoozes,
+    now,
+  });
+
+const snoozed = (record: OwnedRecord, until: string | null): CustomerSnooze => ({
+  source: record.source,
+  host: record.host,
+  entity: record.entity,
+  id: record.id,
+  until,
+  snoozedAt: "2026-12-12T11:00:00Z",
+});
+
+const names = (items: ReadonlyArray<{ readonly record: { readonly title: string } }>) =>
+  items.map((item) => item.record.title);
 
 const sections = (list: ReturnType<typeof build>) =>
   Object.fromEntries(
@@ -181,6 +205,37 @@ describe("buildWorkList", () => {
     expect(whyNow({ ...renewalItem, threads: [] }, NOW)).toEqual({ kind: "closes", days: 12 });
     expect(whyNow(quietItem, NOW)).toEqual({ kind: "quiet", days: 41 });
     expect(openingThread(renewalItem)?.threadId).toBe("asking");
+  });
+});
+
+describe("customer snoozes", () => {
+  it("sets customers aside until their time or something new, but never hides work for the rep", () => {
+    // Already due when marked done, so the close date alone does not bring it back.
+    const dueSoon = opportunity(1, { closeDate: "2026-12-22" });
+    const later = opportunity(2, { closeDate: "2027-03-01" });
+    const changed = opportunity(3, { modifiedAt: "2026-12-12T11:30:00Z" });
+    const asking = opportunity(4);
+    const owned = [dueSoon, later, changed, asking];
+    const snoozes = [
+      snoozed(dueSoon, null),
+      snoozed(later, "2026-12-12T13:00:00Z"),
+      snoozed(changed, null),
+      snoozed(asking, "2026-12-13T09:00:00Z"),
+    ];
+    const shells = [shell("ask", [link(asking)], { hasPendingUserInput: true })];
+
+    const list = build(owned, shells, snoozes);
+    expect(names(list.done)).toEqual(["Renewal 1"]);
+    expect(names(list.snoozed)).toEqual(["Renewal 2"]);
+    expect(sections(list)).toEqual({ waiting: ["Renewal 4"], book: ["Renewal 3"] });
+    expect(whyNow(list.sections[1]!.items[0]!, NOW)).toEqual({ kind: "back" });
+
+    const afterWake = build(owned, shells, snoozes, Date.parse("2026-12-12T13:30:00Z"));
+    expect(names(afterWake.snoozed)).toEqual([]);
+    expect(sections(afterWake)).toEqual({
+      waiting: ["Renewal 4"],
+      book: ["Renewal 2", "Renewal 3"],
+    });
   });
 });
 

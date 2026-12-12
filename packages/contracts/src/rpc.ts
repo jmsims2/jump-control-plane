@@ -245,13 +245,17 @@ import {
   ThreadIssueKey,
 } from "./issue.ts";
 import {
+  CustomerSnoozeError,
+  CustomerSnoozes,
   OwnedRecords,
   RecordDetail,
   RecordPlayError,
   RecordReadError,
   StartRecordPlayInput,
+  SnoozeCustomerInput,
   StartRecordPlayResult,
   ThreadRecordKey,
+  UnsnoozeCustomerInput,
 } from "./record.ts";
 import {
   GuestShareCreateError,
@@ -767,6 +771,9 @@ export const WS_METHODS = {
   recordsDetail: "records.detail",
   recordsOwned: "records.owned",
   recordsStartPlay: "records.startPlay",
+  recordsSnoozes: "records.snoozes",
+  recordsSnooze: "records.snooze",
+  recordsUnsnooze: "records.unsnooze",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1622,6 +1629,26 @@ const WsRecordsStartPlayRpc = Rpc.make(WS_METHODS.recordsStartPlay, {
   payload: StartRecordPlayInput,
   success: StartRecordPlayResult,
   error: RecordPlayError,
+});
+
+/** The customers the rep set aside, including ones that have since woken. */
+const WsRecordsSnoozesRpc = Rpc.make(WS_METHODS.recordsSnoozes, {
+  payload: Schema.Struct({}),
+  success: CustomerSnoozes,
+  error: CustomerSnoozeError,
+});
+
+/** Sets a customer aside until a time, or until something new happens. */
+const WsRecordsSnoozeRpc = Rpc.make(WS_METHODS.recordsSnooze, {
+  payload: SnoozeCustomerInput,
+  success: Schema.Void,
+  error: CustomerSnoozeError,
+});
+
+const WsRecordsUnsnoozeRpc = Rpc.make(WS_METHODS.recordsUnsnooze, {
+  payload: UnsnoozeCustomerInput,
+  success: Schema.Void,
+  error: CustomerSnoozeError,
 });
 
 const WsIssuesLinkedThreadsRpc = Rpc.make(WS_METHODS.issuesLinkedThreads, {
@@ -2738,6 +2765,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsRecordsDetailRpc,
   WsRecordsOwnedRpc,
   WsRecordsStartPlayRpc,
+  WsRecordsSnoozesRpc,
+  WsRecordsSnoozeRpc,
+  WsRecordsUnsnoozeRpc,
   WsIssuesCreateRpc,
   WsIssuesCommentRpc,
   WsIssuesUpdateRpc,

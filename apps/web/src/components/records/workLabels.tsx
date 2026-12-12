@@ -29,15 +29,17 @@ export function useWhyNowLabel() {
       ? null
       : why.kind === "attention"
         ? attentionLabel(why.attention)
-        : why.kind === "step"
-          ? why.text
-          : why.kind === "closes"
-            ? why.days < 0
-              ? gt`Renewal was due ${{ days: -why.days }} days ago`
-              : why.days === 0
-                ? gt`Renewal closes today`
-                : why.days === 1
-                  ? gt`Renewal closes tomorrow`
-                  : gt`Renewal closes in ${{ days: why.days }} days`
-            : gt`No contact in ${{ days: why.days }} days`;
+        : why.kind === "back"
+          ? gt`Back on your list`
+          : why.kind === "step"
+            ? why.text
+            : why.kind === "closes"
+              ? why.days < 0
+                ? gt`Renewal was due ${{ days: -why.days }} days ago`
+                : why.days === 0
+                  ? gt`Renewal closes today`
+                  : why.days === 1
+                    ? gt`Renewal closes tomorrow`
+                    : gt`Renewal closes in ${{ days: why.days }} days`
+              : gt`No contact in ${{ days: why.days }} days`;
 }

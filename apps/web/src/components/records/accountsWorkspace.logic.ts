@@ -6,6 +6,7 @@ import { hasUnseenRunFailure } from "@t3tools/client-runtime/state/thread-settle
 import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
 import {
   threadRecordKeyOf,
+  type CustomerSnooze,
   type EnvironmentId,
   type OwnedRecord,
   type RecordDetail,
@@ -28,7 +29,18 @@ export interface WorkThread {
   readonly attention: ThreadAttention | null;
   /** The agent is on it right now. */
   readonly working: boolean;
+  /** When the latest request was made in it, the last time anyone started work there. */
+  readonly lastRunAt: string | null;
 }
+
+/**
+ * A customer the rep set aside. "back" woke, from its time or from something new, and leads the
+ * list until the rep opens it.
+ */
+export type WorkSnooze =
+  | { readonly kind: "snoozed"; readonly until: string }
+  | { readonly kind: "done"; readonly at: string }
+  | { readonly kind: "back" };
 
 export interface WorkNextStep {
   readonly text: string;
@@ -52,6 +64,7 @@ export interface WorkItem {
   readonly nextStep: WorkNextStep | null;
   readonly facts: WorkFacts | null;
   readonly lastActivityAt: string | null;
+  readonly snooze: WorkSnooze | null;
 }
 
 export type WorkShell = Pick<
@@ -83,6 +96,10 @@ export interface WorkList {
     readonly items: ReadonlyArray<WorkItem>;
   }>;
   readonly count: number;
+  /** Set aside until a time, soonest first; they show anyway while they need the rep. */
+  readonly snoozed: ReadonlyArray<WorkItem>;
+  /** Done for now, most recent first, until something new happens. */
+  readonly done: ReadonlyArray<WorkItem>;
 }
 
 const DAY_MS = 86_400_000;
@@ -126,6 +143,7 @@ function workThreadOf(
     updatedAt: shell.updatedAt,
     attention: threadAttention({ ...shell, lastVisitedAt: lastVisitedAt(shell) }),
     working: isThreadWorking(shell),
+    lastRunAt: shell.latestRun?.requestedAt ?? shell.latestRun?.startedAt ?? null,
   };
 }
 
@@ -144,6 +162,7 @@ export function buildWorkList(input: {
   readonly owned: ReadonlyArray<OwnedRecord>;
   readonly shells: ReadonlyArray<WorkShell>;
   readonly lastVisitedAt: (thread: WorkShell) => string | undefined;
+  readonly snoozes: ReadonlyArray<CustomerSnooze>;
   readonly now: number;
 }): WorkList {
   const records = new Map<
@@ -199,13 +218,14 @@ export function buildWorkList(input: {
     groups.set(groupKey, group);
   }
 
+  const snoozes = new Map(input.snoozes.map((snooze) => [threadRecordKeyOf(snooze), snooze]));
   const items: WorkItem[] = [];
   for (const [key, { record, detail }] of records) {
     const group = groups.get(groupKeyOf(record, detail));
     const threads = [...(group?.threads.values() ?? [])].toSorted((a, b) =>
       b.updatedAt.localeCompare(a.updatedAt),
     );
-    items.push({
+    const item = {
       key,
       record,
       detail,
@@ -213,9 +233,41 @@ export function buildWorkList(input: {
       nextStep: group?.step ?? null,
       facts: group?.facts ?? null,
       lastActivityAt: later(detail?.modifiedAt ?? null, threads[0]?.updatedAt ?? null),
-    });
+    };
+    items.push({ ...item, snooze: snoozeOf(snoozes.get(key), item, input.now) });
   }
   return rankWorkList(dedupeCustomers(items), input.now);
+}
+
+function snoozeOf(
+  snooze: CustomerSnooze | undefined,
+  item: Pick<WorkItem, "detail" | "threads">,
+  now: number,
+): WorkSnooze | null {
+  if (snooze === undefined) return null;
+  if (snooze.until !== null) {
+    return now < Date.parse(snooze.until)
+      ? { kind: "snoozed", until: snooze.until }
+      : { kind: "back" };
+  }
+  const at = snooze.snoozedAt;
+  const close = closeDateMs(item);
+  const comesDue = close === null ? null : close - DUE_WINDOW_DAYS * DAY_MS;
+  const somethingNew =
+    (item.detail?.modifiedAt !== undefined &&
+      Date.parse(item.detail.modifiedAt) > Date.parse(at)) ||
+    item.threads.some((thread) => thread.lastRunAt !== null && thread.lastRunAt > at) ||
+    // Only a close date that came due since; one already due when set aside stays done.
+    (comesDue !== null && comesDue > Date.parse(at) && now >= comesDue);
+  return somethingNew ? { kind: "back" } : { kind: "done", at };
+}
+
+/** Set aside and nothing about it needs the rep right now. */
+function isSetAside(item: WorkItem): boolean {
+  return (
+    (item.snooze?.kind === "snoozed" || item.snooze?.kind === "done") &&
+    !item.threads.some((thread) => thread.attention !== null || thread.working)
+  );
 }
 
 function nextStepOf(link: ThreadRecordLink, threadTitle: string): WorkNextStep | null {
@@ -252,6 +304,7 @@ export function customerOf(item: Pick<WorkItem, "record" | "detail">): string {
 /** The one reason this customer needs the rep now, most pressing first. */
 export type WhyNow =
   | { readonly kind: "attention"; readonly attention: ThreadAttention }
+  | { readonly kind: "back" }
   | { readonly kind: "step"; readonly text: string }
   | { readonly kind: "closes"; readonly days: number }
   | { readonly kind: "quiet"; readonly days: number };
@@ -259,6 +312,7 @@ export type WhyNow =
 export function whyNow(item: WorkItem, now: number): WhyNow | null {
   const attention = mostUrgent(item.threads);
   if (attention !== null) return { kind: "attention", attention };
+  if (item.snooze?.kind === "back") return { kind: "back" };
   if (item.nextStep !== null) return { kind: "step", text: item.nextStep.text };
   const close = closeDateMs(item);
   if (close !== null && close - now <= DUE_WINDOW_DAYS * DAY_MS) {
@@ -283,7 +337,7 @@ export function openingThread(item: WorkItem): WorkThread | null {
   );
 }
 
-function closeDateMs(item: WorkItem): number | null {
+function closeDateMs(item: Pick<WorkItem, "detail">): number | null {
   const closeDate = item.detail?.closeDate;
   if (closeDate === undefined) return null;
   const ms = Date.parse(`${closeDate.slice(0, 10)}T00:00:00Z`);
@@ -301,7 +355,9 @@ function sectionOf(item: WorkItem, now: number): WorkSection {
   return "book";
 }
 
-function rankWorkList(items: ReadonlyArray<WorkItem>, now: number): WorkList {
+function rankWorkList(all: ReadonlyArray<WorkItem>, now: number): WorkList {
+  const items = all.filter((item) => !isSetAside(item));
+  const setAside = all.filter(isSetAside);
   const bySection: Record<WorkSection, WorkItem[]> = { waiting: [], due: [], quiet: [], book: [] };
   for (const item of items) bySection[sectionOf(item, now)].push(item);
   const byActivity = (a: WorkItem, b: WorkItem) =>
@@ -319,16 +375,28 @@ function rankWorkList(items: ReadonlyArray<WorkItem>, now: number): WorkList {
     book: bySection.book.toSorted((a, b) => byClose(a, b) || byActivity(a, b)),
   };
   const order: ReadonlyArray<WorkSection> = ["waiting", "due", "quiet", "book"];
+  const backFirst = (list: ReadonlyArray<WorkItem>) => [
+    ...list.filter((item) => item.snooze?.kind === "back"),
+    ...list.filter((item) => item.snooze?.kind !== "back"),
+  ];
+  const until = (item: WorkItem) => (item.snooze?.kind === "snoozed" ? item.snooze.until : "");
+  const doneAt = (item: WorkItem) => (item.snooze?.kind === "done" ? item.snooze.at : "");
   return {
     sections: order
       .filter((section) => sorted[section].length > 0)
-      .map((section) => ({ section, items: sorted[section] })),
+      .map((section) => ({ section, items: backFirst(sorted[section]) })),
     count: items.length,
+    snoozed: setAside
+      .filter((item) => item.snooze?.kind === "snoozed")
+      .toSorted((a, b) => until(a).localeCompare(until(b))),
+    done: setAside
+      .filter((item) => item.snooze?.kind === "done")
+      .toSorted((a, b) => doneAt(b).localeCompare(doneAt(a))),
   };
 }
 
 /** Where work sits in the rail: what needs the user, what the agent is doing, what comes next. */
-export type RailGroup = "waiting" | "working" | "next" | "other";
+export type RailGroup = "waiting" | "working" | "next" | "other" | "snoozed" | "done";
 
 export type RailEntry =
   | { readonly kind: "customer"; readonly item: WorkItem }
@@ -353,7 +421,14 @@ export function buildRail(input: {
   readonly shells: ReadonlyArray<WorkShell>;
   readonly lastVisitedAt: (thread: WorkShell) => string | undefined;
 }): Rail {
-  const groups: Record<RailGroup, RailEntry[]> = { waiting: [], working: [], next: [], other: [] };
+  const groups: Record<RailGroup, RailEntry[]> = {
+    waiting: [],
+    working: [],
+    next: [],
+    other: [],
+    snoozed: input.list.snoozed.map((item) => ({ kind: "customer", item })),
+    done: input.list.done.map((item) => ({ kind: "customer", item })),
+  };
   for (const { section, items } of input.list.sections) {
     for (const item of items) {
       const group: RailGroup =
@@ -381,7 +456,14 @@ export function buildRail(input: {
     else if (thread.working) groups.working.push({ kind: "thread", thread });
     else if (others++ < OTHER_LIMIT) groups.other.push({ kind: "thread", thread });
   }
-  const order: ReadonlyArray<RailGroup> = ["waiting", "working", "next", "other"];
+  const order: ReadonlyArray<RailGroup> = [
+    "waiting",
+    "working",
+    "next",
+    "other",
+    "snoozed",
+    "done",
+  ];
   return {
     groups: order
       .filter((group) => groups[group].length > 0)
@@ -394,7 +476,7 @@ export function customerOfThread(
   list: WorkList,
   thread: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId },
 ): WorkItem | null {
-  for (const { items } of list.sections) {
+  for (const items of [...list.sections.map((section) => section.items), list.snoozed, list.done]) {
     for (const item of items) {
       if (
         item.threads.some(

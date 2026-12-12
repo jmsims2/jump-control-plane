@@ -3,7 +3,8 @@ import type { EnvironmentId, RecordFact, ScopedThreadRef } from "@t3tools/contra
 import { Link } from "@tanstack/react-router";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import type { ReactNode } from "react";
-import { ArrowUpRightIcon, PlusIcon, SignpostIcon } from "lucide-react";
+import { snoozeWakeLabel } from "@t3tools/client-runtime/state/thread-settled";
+import { ArrowUpRightIcon, ClockIcon, PlusIcon, SignpostIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { buildThreadRouteParams } from "~/threadRoutes";
@@ -19,6 +20,7 @@ import {
   type WorkItem,
   type WorkThread,
 } from "./accountsWorkspace.logic";
+import { CustomerSnoozeMenu } from "./CustomerSnoozeMenu";
 import { PLAYS } from "./plays";
 import { usePlayRunner } from "./usePlayRunner";
 import { useRecordPresentation } from "./useRecordPresentation";
@@ -57,6 +59,12 @@ export function CustomerBar({
   const nextStep = item.nextStep;
   // The next step has its own line, so the header says why else the customer matters now.
   const why = whyNowLabel(whyNow({ ...item, nextStep: null }, now)) ?? problem;
+  const setAside =
+    item.snooze?.kind === "snoozed"
+      ? gt`Snoozed · back in ${{ wake: snoozeWakeLabel(item.snooze.until, { now: new Date(now).toISOString() }, m) }}`
+      : item.snooze?.kind === "done"
+        ? gt`Done for now`
+        : null;
   const currentKey = conversation === null ? null : scopedThreadKey(conversation);
 
   return (
@@ -96,6 +104,20 @@ export function CustomerBar({
             <T context="button: start a new conversation about this customer">New</T>
           </Button>
         )}
+        <CustomerSnoozeMenu
+          item={item}
+          environmentId={environmentId}
+          trigger={
+            <Button size="xs" variant="ghost" className="shrink-0">
+              <ClockIcon aria-hidden />
+              {setAside ?? (
+                <T context="button: hide this customer until later or until something new happens">
+                  Snooze
+                </T>
+              )}
+            </Button>
+          }
+        />
         <Button
           size="icon-xs"
           variant="ghost"

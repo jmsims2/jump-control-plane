@@ -262,6 +262,7 @@ import * as IdleCompactionService from "./orchestration-v2/IdleCompactionService
 import * as ThreadPullRequestService from "./orchestration-v2/ThreadPullRequestService.ts";
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
 import * as ThreadRecordService from "./orchestration-v2/ThreadRecordService.ts";
+import * as CustomerSnoozes from "./record/CustomerSnoozes.ts";
 import * as RecordPlays from "./record/RecordPlays.ts";
 import * as RecordService from "./record/RecordService.ts";
 import * as RunFinalizationService from "./orchestration-v2/RunFinalizationService.ts";
@@ -1018,7 +1019,7 @@ const layerMakeRoutes = Layer.mergeAll(
     Layer.merge(
       RecordPlays.layer.pipe(Layer.provideMerge(ThreadRecordService.layer)),
       RecordService.layer,
-    ),
+    ).pipe(Layer.provideMerge(CustomerSnoozes.layer)),
   ),
   // The same activity instance RunExecutionService reports to, by layer memoization.
   Layer.provide(

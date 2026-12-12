@@ -174,3 +174,44 @@ export class RecordPlayError extends Schema.TaggedError<RecordPlayError>()("Reco
     return this.detail;
   }
 }
+
+/**
+ * A customer the rep set aside, keyed by the record their row is worked through. With `until`
+ * it wakes then; without, it wakes on something new: a CRM change, the close date coming due,
+ * or new work in a conversation. Work that needs the rep always shows, snoozed or not.
+ */
+export const CustomerSnooze = Schema.Struct({
+  ...ThreadRecordKey.fields,
+  until: Schema.NullOr(IsoDateTime),
+  snoozedAt: IsoDateTime,
+});
+export type CustomerSnooze = typeof CustomerSnooze.Type;
+
+export const CustomerSnoozes = Schema.Struct({ snoozes: Schema.Array(CustomerSnooze) });
+export type CustomerSnoozes = typeof CustomerSnoozes.Type;
+
+const CustomerThreadIds = Schema.Array(ThreadId).check(Schema.isMaxLength(50));
+
+export const SnoozeCustomerInput = Schema.Struct({
+  record: ThreadRecordKey,
+  /** Null means done for now: until something new happens. */
+  until: Schema.NullOr(IsoDateTime),
+  /** The customer's conversations, snoozed with a timed snooze and woken with it. */
+  threadIds: CustomerThreadIds,
+});
+export type SnoozeCustomerInput = typeof SnoozeCustomerInput.Type;
+
+export const UnsnoozeCustomerInput = Schema.Struct({
+  record: ThreadRecordKey,
+  threadIds: CustomerThreadIds,
+});
+export type UnsnoozeCustomerInput = typeof UnsnoozeCustomerInput.Type;
+
+export class CustomerSnoozeError extends Schema.TaggedError<CustomerSnoozeError>()(
+  "CustomerSnoozeError",
+  { reason: Schema.Literals(["past", "failed"]), detail: TrimmedNonEmptyString },
+) {
+  override get message(): string {
+    return this.detail;
+  }
+}

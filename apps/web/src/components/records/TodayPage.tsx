@@ -24,6 +24,7 @@ import {
   whyNow,
   type RailEntry,
 } from "./accountsWorkspace.logic";
+import { useAcknowledgeCustomer } from "./useCustomerSnooze";
 import { useWorkList } from "./useWorkList";
 import { ATTENTION_DOT, useAttentionLabel, useWhyNowLabel } from "./workLabels";
 
@@ -35,7 +36,8 @@ export function TodayPage() {
   const gt = useGT();
   const navigate = useNavigate();
   const { defaultProjectRef, handleNewThread } = useHandleNewThread();
-  const { rail, failure, now } = useWorkList();
+  const { rail, failure, now, environmentId } = useWorkList();
+  const acknowledge = useAcknowledgeCustomer(environmentId);
   const whyNowLabel = useWhyNowLabel();
   const attentionLabel = useAttentionLabel();
   const [ask, setAsk] = useState("");
@@ -43,11 +45,12 @@ export function TodayPage() {
   const count = (group: "waiting" | "working") =>
     rail.groups.find((entry) => entry.group === group)?.entries.length ?? 0;
   const focus = rail.groups
-    .filter(({ group }) => group !== "other")
+    .filter(({ group }) => group !== "other" && group !== "snoozed" && group !== "done")
     .flatMap(({ entries }) => entries)
     .slice(0, FOCUS_COUNT);
 
   const open = (entry: RailEntry) => {
+    if (entry.kind === "customer") acknowledge(entry.item);
     const thread = entry.kind === "thread" ? entry.thread : openingThread(entry.item);
     if (thread !== null) {
       void navigate({

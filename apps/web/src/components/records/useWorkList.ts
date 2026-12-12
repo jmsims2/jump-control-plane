@@ -1,5 +1,5 @@
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { RecordReadError, type OwnedRecord } from "@t3tools/contracts";
+import { RecordReadError, type CustomerSnooze, type OwnedRecord } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
 import { useNowMinute } from "~/hooks/useNowMinute";
@@ -14,6 +14,7 @@ import { buildRail, buildWorkList, type WorkShell } from "./accountsWorkspace.lo
 
 const isRecordReadError = Schema.is(RecordReadError);
 const NO_OWNED: ReadonlyArray<OwnedRecord> = [];
+const NO_SNOOZES: ReadonlyArray<CustomerSnooze> = [];
 
 /** The user's work: customers from the CRM and their conversations, ranked for the rail and Today. */
 export function useWorkList() {
@@ -25,6 +26,9 @@ export function useWorkList() {
   const owned = useEnvironmentQuery(
     environmentId === null ? null : recordEnvironment.owned({ environmentId, input: {} }),
   );
+  const snoozes = useEnvironmentQuery(
+    environmentId === null ? null : recordEnvironment.snoozes({ environmentId, input: {} }),
+  );
   const lastVisitedAt = (shell: WorkShell) =>
     resolveThreadLastVisitedAt(
       shell.lastVisitedAt,
@@ -34,6 +38,7 @@ export function useWorkList() {
     owned: owned.data?.records ?? NO_OWNED,
     shells,
     lastVisitedAt,
+    snoozes: snoozes.data?.snoozes ?? NO_SNOOZES,
     now,
   });
   return {

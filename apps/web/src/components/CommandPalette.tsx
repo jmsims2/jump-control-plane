@@ -266,6 +266,7 @@ import {
   sourceControlHostIcon,
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
+import { useCommandPaletteCustomerActions } from "./records/CommandPaletteCustomerActions";
 import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
@@ -927,10 +928,14 @@ function OpenCommandPaletteDialog(props: {
     currentProjectId,
   );
   const currentProjectCwd = currentProject?.workspaceRoot ?? null;
+  const activeThreadRef = activeThread
+    ? scopeThreadRef(activeThread.environmentId, activeThread.id)
+    : null;
   const currentThreadActionItems = useCommandPaletteThreadActions({
-    threadRef: activeThread ? scopeThreadRef(activeThread.environmentId, activeThread.id) : null,
+    threadRef: activeThreadRef,
     projectCwd: currentProjectCwd,
   });
+  const currentCustomerActionItems = useCommandPaletteCustomerActions(activeThreadRef);
   const currentProjectCwdForBrowse =
     workspaceFolder === null &&
     browseEnvironmentId &&
@@ -1840,7 +1845,7 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  actionItems.push(...currentThreadActionItems);
+  actionItems.push(...currentCustomerActionItems, ...currentThreadActionItems);
 
   if (newProjectEnvironmentOptions.length > 0) {
     actionItems.push({
