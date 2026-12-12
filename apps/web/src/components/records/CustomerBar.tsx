@@ -192,7 +192,7 @@ function CustomerFacts({
 
 function FactGroup({ source, children }: { source: string; children: ReactNode }) {
   return (
-    <div className="flex shrink-0 items-baseline gap-2">
+    <div className="flex max-w-full min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
       <SourceTag>{source}</SourceTag>
       {children}
     </div>
