@@ -85,7 +85,7 @@ function requestText(request: RecordPlayRequest, customer: string): string {
     case "play":
       return PLAY_ASKS[request.play](customer);
     case "question":
-      return `${customer}: ${request.question.trim()}`;
+      return `About ${customer}: ${request.question.trim()}`;
     case "nextStep":
       return `Do the next step for ${customer}: ${request.step}`;
   }
@@ -221,7 +221,10 @@ const make = Effect.gen(function* () {
       })
       .pipe(Effect.mapError(failed));
     const threadId = launched.projection.thread.id;
-    yield* link(threadId);
+    // The conversation already started, so a failed link must not report the play as failed.
+    yield* link(threadId).pipe(
+      Effect.catch((error) => Effect.logWarning("record-plays.link-failed", { threadId, error })),
+    );
     return { threadId };
   });
 

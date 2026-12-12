@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   RecordReadError,
@@ -235,6 +236,7 @@ function AccountWorkspace({
   const whyNowLabel = useWhyNowLabel();
   const { defaultProjectRef } = useHandleNewThread();
   const startPlay = useAtomCommand(recordEnvironment.startPlay);
+  const canPlay = useAtomValue(recordEnvironment.startPlay.permissionAtom(environmentId));
   const [question, setQuestion] = useState("");
   // Pinned on open so a ranking change never swaps the conversation under the rep. undefined
   // follows the opening conversation until there is one; null is a new conversation.
@@ -262,6 +264,10 @@ function AccountWorkspace({
     if (sending) return false;
     const projectRef =
       conversationRef === null ? defaultProjectRef : readThreadShell(conversationRef);
+    if (conversationRef !== null && projectRef === null) {
+      toastManager.add({ type: "error", title: gt`Couldn't send that. Try again.` });
+      return false;
+    }
     if (projectRef === null) {
       toastManager.add({
         type: "error",
@@ -338,7 +344,7 @@ function AccountWorkspace({
             </div>
             <Button
               size="sm"
-              disabled={sending}
+              disabled={sending || !canPlay}
               onClick={() => void run({ type: "nextStep", step: nextStep.text })}
             >
               <T context="button: have the agent carry out the suggested next step">Do it</T>
@@ -353,7 +359,7 @@ function AccountWorkspace({
               size="xs"
               variant="outline"
               className="shrink-0"
-              disabled={sending}
+              disabled={sending || !canPlay}
               onClick={() => void run({ type: "play", play: play.id })}
             >
               <play.Icon aria-hidden />
@@ -416,7 +422,7 @@ function AccountWorkspace({
               size="icon-sm"
               variant="outline"
               aria-label={gt`Ask`}
-              disabled={sending || question.trim() === ""}
+              disabled={sending || !canPlay || question.trim() === ""}
             >
               <CornerDownLeftIcon aria-hidden />
             </Button>
