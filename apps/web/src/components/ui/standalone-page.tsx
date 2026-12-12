@@ -23,7 +23,6 @@ export function StandalonePageHeader({
   return (
     <>
       <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
         <span className="flex items-center gap-2" role="img" aria-label="Jump Control Plane">
           <JumpWordmark className="h-6 w-auto shrink-0 text-foreground" aria-hidden />
           {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}

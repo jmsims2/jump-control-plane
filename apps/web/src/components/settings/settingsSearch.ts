@@ -114,7 +114,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/browser": msg("Browser"),
   "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
-  "/settings/tools": msg("Tools"),
+  "/settings/tools": msg("Connectors"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
   "/settings/connections": msg("Environments"),
@@ -140,6 +140,14 @@ type SettingsNavGroup = {
   readonly paths: ReadonlyArray<SettingsPath>;
 };
 
+// Developer pages Jump Control Plane leaves out of the sidebar and search.
+const DEVELOPER_SETTINGS_PATHS: ReadonlySet<string> = new Set([
+  "/settings/diffs",
+  "/settings/keybindings",
+  "/settings/source-control",
+  "/settings/worktrees",
+]);
+
 /** Sidebar order. A group with a hidden heading is set apart on screen by space alone. */
 const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   {
@@ -149,8 +157,6 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/general",
       "/settings/appearance",
       "/settings/chat",
-      "/settings/diffs",
-      "/settings/keybindings",
       "/settings/voice",
       "/settings/snap-shot",
     ],
@@ -167,8 +173,8 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     ],
   },
   {
-    heading: msg("Code"),
-    paths: ["/settings/projects", "/settings/source-control", "/settings/worktrees"],
+    heading: msg("Workspace"),
+    paths: ["/settings/projects"],
   },
   {
     heading: msg("Connections"),
@@ -1359,7 +1365,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "pull-request-links-open-in-app",
-    title: msg("Open pull requests in T3 Code"),
+    title: msg("Open pull requests in Jump Control Plane"),
     to: "/settings/diffs",
     searchTerms: [
       `pr commit links ${SOURCE_CONTROL_HOST_LABELS} browser external click default pull request view panel`,
@@ -1832,6 +1838,7 @@ export function filterAvailableSettingsSearchItems(
   const items: ReadonlyArray<SettingsSearchItem> = SETTINGS_SEARCH_ITEMS;
   return items.filter(
     (item) =>
+      !DEVELOPER_SETTINGS_PATHS.has(item.to) &&
       (!item.cloudOnly || availability.hasCloudPublicConfig) &&
       (!item.environmentOnly || availability.hasEnvironment) &&
       (!item.providerSettingsOnly || availability.hasProviderSettingsEnvironment) &&

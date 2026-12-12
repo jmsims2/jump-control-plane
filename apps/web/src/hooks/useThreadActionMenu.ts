@@ -155,7 +155,8 @@ export function useThreadActionMenu(input: {
       canFind: onFind !== undefined,
       canRename: onStartRename !== undefined,
       ...(groups ? { grouped: !!thread.group, groups } : {}),
-      branch: thread.branch ?? null,
+      // Business users don't work with git branches, so branch actions stay hidden.
+      branch: null,
       isPinned: thread.pinnedAt != null,
       isSettled: supports.settlement && thread.settledOverride === "settled",
       autoSettleEnabled: thread.autoSettleDisabledAt == null,

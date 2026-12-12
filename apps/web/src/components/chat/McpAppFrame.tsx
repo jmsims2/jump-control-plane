@@ -262,7 +262,9 @@ export function McpAppFrame(props: {
       flushSync(() => setDisplayMode("inline"));
       const approved = await requestConfirmDialog(message);
       if (approved === undefined) {
-        throw new McpAppHostRefusal({ message: "T3 could not ask for approval here." });
+        throw new McpAppHostRefusal({
+          message: "Jump Control Plane could not ask for approval here.",
+        });
       }
       return approved;
     };

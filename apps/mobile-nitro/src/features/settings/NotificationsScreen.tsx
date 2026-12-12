@@ -147,7 +147,9 @@ export function NotificationsScreen() {
     }
     void alertOpenSettings(
       mNow(msg("Disable notifications")),
-      mNow(msg`Open system Settings to disable notifications for ${{ product: "T3 Code" }}.`),
+      mNow(
+        msg`Open system Settings to disable notifications for ${{ product: "Jump Control Plane" }}.`,
+      ),
     );
   };
 
@@ -305,7 +307,7 @@ export function NotificationsScreen() {
                 void showAlert(
                   mNow(msg("Couldn't open Settings")),
                   mNow(
-                    msg`Open Android Settings, select ${{ product: "T3 Code" }}, then enable Live Updates in Notifications.`,
+                    msg`Open Android Settings, select ${{ product: "Jump Control Plane" }}, then enable Live Updates in Notifications.`,
                   ),
                 );
               }
