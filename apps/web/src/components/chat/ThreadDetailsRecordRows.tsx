@@ -1,40 +1,27 @@
 import {
   AuthOrchestrationOperateScope,
-  RecordReadError,
   threadRecordKeyOf,
-  type RecordDetail,
-  type RecordStageCategory,
   type ScopedThreadRef,
   type ThreadRecordLink,
 } from "@t3tools/contracts";
-import * as Schema from "effect/Schema";
-import { useGT, useLocale } from "gt-react";
-import { BuildingIcon, HandshakeIcon, Link2OffIcon } from "lucide-react";
+import { useGT } from "gt-react";
+import { Link2OffIcon } from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "~/lib/utils";
-import { useEnvironmentQuery } from "~/state/query";
-import { recordEnvironment } from "~/state/records";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { setThreadDetailsExpanded, useThreadDetailsExpanded } from "~/threadDetailsExpandedStore";
 
+import {
+  RECORD_STAGE_TONE,
+  recordKeyOf,
+  useRecordPresentation,
+} from "../records/useRecordPresentation";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadDetailsControl, ThreadDetailsMoreButton } from "./ThreadDetailsControl";
-
-const isRecordReadError = Schema.is(RecordReadError);
-
-const STAGE_TONE: Record<RecordStageCategory, string> = {
-  open: "text-foreground/80",
-  won: "text-emerald-600 dark:text-emerald-300/90",
-  lost: "text-red-600 dark:text-red-300/90",
-};
-
-function keyOf(link: ThreadRecordLink) {
-  return { source: link.source, host: link.host, entity: link.entity, id: link.id };
-}
 
 function LinkedRecordRow({
   link,
@@ -44,46 +31,13 @@ function LinkedRecordRow({
   threadRef: ScopedThreadRef;
 }) {
   const gt = useGT();
-  const locale = useLocale();
-  const query = useEnvironmentQuery(
-    recordEnvironment.detail({ environmentId: threadRef.environmentId, input: keyOf(link) }),
+  const { title, url, Icon, entityLabel, stage, problem, meta } = useRecordPresentation(
+    link,
+    threadRef.environmentId,
   );
-  const detail: RecordDetail | null = query.data;
-  const failure = query.failure;
   const canOperate = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
   const unlink = useAtomCommand(threadEnvironment.unlinkRecord, { reportFailure: true });
   const [pending, setPending] = useState(false);
-
-  const title = detail?.title ?? link.title;
-  const url =
-    detail?.url ??
-    `https://${link.host}/main.aspx?pagetype=entityrecord&etn=${link.entity}&id=${link.id}`;
-  const Icon = link.entity === "account" ? BuildingIcon : HandshakeIcon;
-  const entityLabel =
-    link.entity === "account"
-      ? gt({ context: "CRM record type" })`Account`
-      : gt({ context: "CRM record type: a potential sale" })`Opportunity`;
-  const closeDate =
-    detail?.closeDate === undefined
-      ? undefined
-      : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
-          new Date(`${detail.closeDate}T00:00:00Z`),
-        );
-  const problem = !isRecordReadError(failure)
-    ? null
-    : failure.reason === "signed-out"
-      ? gt`Sign in to Dynamics 365 in Settings to see its current state`
-      : failure.reason === "not-found"
-        ? gt`No longer found in Dynamics 365`
-        : failure.reason === "no-connector"
-          ? gt`Add the Dynamics 365 connector in Settings to see its current state`
-          : gt`Couldn't reach Dynamics 365`;
-  const meta = [
-    detail?.account,
-    detail?.owner,
-    closeDate === undefined ? undefined : gt`Closes ${{ date: closeDate }}`,
-    detail?.amount,
-  ].filter((part): part is string => part !== undefined);
 
   return (
     <div className="group/record relative pb-1.5">
@@ -104,9 +58,9 @@ function LinkedRecordRow({
         </span>
       </ThreadDetailsControl>
       <div className="flex min-h-5 min-w-0 flex-wrap items-center gap-x-1.5 ps-9 pe-2.5 text-xs text-muted-foreground">
-        {detail?.stage ? (
-          <span className={cn("shrink-0 font-medium", STAGE_TONE[detail.stage.category])}>
-            {detail.stage.name}
+        {stage ? (
+          <span className={cn("shrink-0 font-medium", RECORD_STAGE_TONE[stage.category])}>
+            {stage.name}
           </span>
         ) : null}
         {problem !== null ? (
@@ -132,7 +86,7 @@ function LinkedRecordRow({
                   setPending(true);
                   await unlink({
                     environmentId: threadRef.environmentId,
-                    input: { threadId: threadRef.threadId, ...keyOf(link) },
+                    input: { threadId: threadRef.threadId, ...recordKeyOf(link) },
                   });
                   setPending(false);
                 }}

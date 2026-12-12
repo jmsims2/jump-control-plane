@@ -6,11 +6,13 @@ import type {
 import type { EnvironmentThreadShell } from "./state/models.ts";
 import { normalizeThreadPullRequestKey } from "./threadPullRequests.ts";
 
-/** "unsupported" until the environment's server config has loaded. */
+/** "unsupported" until the environment's server config has loaded, or when it turns pull requests off. */
 export function threadPullRequestLinkMode(
   capabilities: ExecutionEnvironmentCapabilities | null | undefined,
 ) {
-  return capabilities ? ("multiple" as const) : ("unsupported" as const);
+  return capabilities && capabilities.pullRequests !== false
+    ? ("multiple" as const)
+    : ("unsupported" as const);
 }
 
 /** The server refuses new watches on settled, archived, and subagent threads. */

@@ -30,7 +30,7 @@ function entry(
 function config(cwd = "/workspace"): ServerConfig {
   return {
     cwd,
-    environment: { capabilities: {}, platform: { machine: "desktop" } },
+    environment: { capabilities: { pullRequests: true }, platform: { machine: "desktop" } },
   } as ServerConfig;
 }
 function harness() {

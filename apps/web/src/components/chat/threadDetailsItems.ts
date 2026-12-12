@@ -3,23 +3,31 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { msg } from "gt-react";
 
 // Ids are stored in client settings, so never rename one.
+// Jump Control Plane hides `developer` items: business users never see git, editors or scripts.
 export const THREAD_DETAILS_ITEMS = [
   { id: "records", label: msg("Business records"), defaultVisible: true },
-  { id: "environment", label: msg("Environment and worktree"), defaultVisible: true },
-  { id: "openIn", label: msg("Open in editor"), defaultVisible: true },
-  { id: "scripts", label: msg("Project scripts"), defaultVisible: true },
-  { id: "branch", label: msg("Branch and pull request"), defaultVisible: true },
-  { id: "gitActions", label: msg("Git actions"), defaultVisible: true },
-  { id: "repositories", label: msg("Repositories"), defaultVisible: true },
+  {
+    id: "environment",
+    developer: true,
+    label: msg("Environment and worktree"),
+    defaultVisible: false,
+  },
+  { id: "openIn", developer: true, label: msg("Open in editor"), defaultVisible: false },
+  { id: "scripts", developer: true, label: msg("Project scripts"), defaultVisible: false },
+  { id: "branch", developer: true, label: msg("Branch and pull request"), defaultVisible: false },
+  { id: "gitActions", developer: true, label: msg("Git actions"), defaultVisible: false },
+  { id: "repositories", developer: true, label: msg("Repositories"), defaultVisible: false },
   {
     id: "changes",
+    developer: true,
     label: msg({ context: "thread details item: version control changes" })`Changes`,
-    defaultVisible: true,
+    defaultVisible: false,
   },
   {
     id: "servers",
+    developer: true,
     label: msg({ context: "thread details item: running dev servers" })`Servers`,
-    defaultVisible: true,
+    defaultVisible: false,
   },
   { id: "automations", label: msg("Automations"), defaultVisible: true },
   {
@@ -38,6 +46,11 @@ export const THREAD_DETAILS_ITEMS = [
   },
 ] as const;
 
+/** The items people can turn on. */
+export const OFFERED_THREAD_DETAILS_ITEMS = THREAD_DETAILS_ITEMS.filter(
+  (item) => !("developer" in item),
+);
+
 export type ThreadDetailsItemId = (typeof THREAD_DETAILS_ITEMS)[number]["id"];
 export type ThreadDetailsVisibility = Readonly<Record<ThreadDetailsItemId, boolean>>;
 
@@ -50,7 +63,8 @@ type ThreadDetailsItemSettings = Pick<
 // People who turned on the retired Labs toggle keep Usage and Context until they change them here.
 function defaultVisible(item: ThreadDetailsItem, settings: ThreadDetailsItemSettings) {
   if (item.id === "usage" || item.id === "context") return settings.threadDetailsUsageEnabled;
-  if (item.id === "repositories") return settings.threadDetailsItems.gitActions ?? true;
+  if (item.id === "repositories")
+    return settings.threadDetailsItems.gitActions ?? item.defaultVisible;
   return item.defaultVisible;
 }
 
@@ -74,7 +88,7 @@ export function setThreadDetailsItem(
   const { [item.id]: _previous, ...rest } = settings.threadDetailsItems;
   const next = visible === defaultVisible(item, settings) ? rest : { ...rest, [item.id]: visible };
   return item.id === "gitActions" && rest.repositories === undefined
-    ? { ...next, repositories: settings.threadDetailsItems.gitActions ?? true }
+    ? { ...next, repositories: settings.threadDetailsItems.gitActions ?? item.defaultVisible }
     : next;
 }
 
