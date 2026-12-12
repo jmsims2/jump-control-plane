@@ -21584,7 +21584,7 @@
   "c81c83a5c3a9afc6": "Your club's ticketing and fan data in Jump.",
   "1ccc5c9be17a6151": "Replace <jump-mcp-host> with your Jump MCP address, then sign in.",
   "99776988a7aba103": "Query your warehouse through a Snowflake-managed MCP server.",
-  "22678efb6bf5998b": "Fill in your account and the database, schema and name of your MCP server object. Snowflake signs in with the client ID of an OAuth security integration. Set the redirect URI to the integration's OAUTH_REDIRECT_URI.",
+  "d11203c431d9065e": "Fill in your account and the database, schema and name of your MCP server object. Snowflake signs in with the client ID and secret of an OAuth security integration (SYSTEM$SHOW_OAUTH_CLIENT_SECRETS shows them). Set the redirect URI to the integration's OAUTH_REDIRECT_URI.",
   "bde9207ab6439b2a": "Accounts, contacts, opportunities and tasks from Dataverse.",
   "c0ae8fb1e1736a2d": "Fill in your org, then the client ID of a Microsoft Entra app with Dataverse permissions and your tenant ID in the issuer.",
   "05156f01225a4f68": "Records and actions from a Salesforce hosted MCP server.",

@@ -30,7 +30,7 @@ export const MCP_CONNECTOR_PRESETS: ReadonlyArray<McpConnectorPreset> = [
     product: "Snowflake",
     description: msg("Query your warehouse through a Snowflake-managed MCP server."),
     setup: msg(
-      "Fill in your account and the database, schema and name of your MCP server object. Snowflake signs in with the client ID of an OAuth security integration. Set the redirect URI to the integration's OAUTH_REDIRECT_URI.",
+      "Fill in your account and the database, schema and name of your MCP server object. Snowflake signs in with the client ID and secret of an OAuth security integration (SYSTEM$SHOW_OAUTH_CLIENT_SECRETS shows them). Set the redirect URI to the integration's OAUTH_REDIRECT_URI.",
     ),
     url: "https://<account>.snowflakecomputing.com/api/v2/databases/<database>/schemas/<schema>/mcp-servers/<server>",
     registeredClient: true,
