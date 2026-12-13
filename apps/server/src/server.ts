@@ -263,7 +263,9 @@ import * as ThreadPullRequestService from "./orchestration-v2/ThreadPullRequestS
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
 import * as ThreadRecordService from "./orchestration-v2/ThreadRecordService.ts";
 import * as CustomerSnoozes from "./record/CustomerSnoozes.ts";
+import * as PrepRoutine from "./record/PrepRoutine.ts";
 import * as RecordPlays from "./record/RecordPlays.ts";
+import * as RecordTodos from "./record/RecordTodos.ts";
 import * as RecordService from "./record/RecordService.ts";
 import * as RunFinalizationService from "./orchestration-v2/RunFinalizationService.ts";
 import * as ProjectionMaintenance from "./orchestration-v2/ProjectionMaintenance.ts";
@@ -1016,10 +1018,15 @@ const layerMakeRoutes = Layer.mergeAll(
   Layer.provide(layerThreadIssueService),
   Layer.provide(layerIssueService),
   Layer.provide(
-    Layer.merge(
-      RecordPlays.layer.pipe(Layer.provideMerge(ThreadRecordService.layer)),
-      RecordService.layer,
-    ).pipe(Layer.provideMerge(CustomerSnoozes.layer)),
+    Layer.merge(RecordTodos.layer, PrepRoutine.layer).pipe(
+      Layer.provideMerge(
+        Layer.merge(
+          RecordPlays.layer.pipe(Layer.provideMerge(ThreadRecordService.layer)),
+          RecordService.layer,
+        ),
+      ),
+      Layer.provideMerge(CustomerSnoozes.layer),
+    ),
   ),
   // The same activity instance RunExecutionService reports to, by layer memoization.
   Layer.provide(

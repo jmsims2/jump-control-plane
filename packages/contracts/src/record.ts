@@ -1,6 +1,12 @@
 import * as Schema from "effect/Schema";
 
-import { IsoDateTime, ProjectId, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import {
+  IsoDateTime,
+  ProjectId,
+  ScheduledTaskId,
+  ThreadId,
+  TrimmedNonEmptyString,
+} from "./baseSchemas.ts";
 
 /** Where a business record lives. Only Dynamics 365 (Dataverse) for now. */
 export const RecordSourceKind = Schema.Literals(["dynamics"]);
@@ -211,6 +217,82 @@ export class CustomerSnoozeError extends Schema.TaggedError<CustomerSnoozeError>
   "CustomerSnoozeError",
   { reason: Schema.Literals(["past", "failed"]), detail: TrimmedNonEmptyString },
 ) {
+  override get message(): string {
+    return this.detail;
+  }
+}
+
+/** The day a to-do list is for, in the server's time zone. */
+export const RecordTodoDay = Schema.Literals(["today", "tomorrow"]);
+export type RecordTodoDay = typeof RecordTodoDay.Type;
+
+/**
+ * Why a customer is on the list, most pressing first: a snooze ends, a conversation left a next
+ * step, the renewal closes soon, or nobody has touched them in a while.
+ */
+export const RecordTodoReason = Schema.Literals(["returns", "nextStep", "closes", "quiet"]);
+export type RecordTodoReason = typeof RecordTodoReason.Type;
+
+/** A customer to work on a given day, with the record a play on them is worked through. */
+export const RecordTodo = Schema.Struct({
+  record: Schema.Struct({ ...ThreadRecordKey.fields, title: TrimmedNonEmptyString }),
+  customer: TrimmedNonEmptyString,
+  email: Schema.optional(TrimmedNonEmptyString),
+  reason: RecordTodoReason,
+  /** The reason in words, such as "Renewal closes in 12 days". */
+  why: TrimmedNonEmptyString,
+  suggestedPlay: RecordPlayId,
+  closeDate: Schema.optional(TrimmedNonEmptyString),
+  amount: Schema.optional(TrimmedNonEmptyString),
+  stage: Schema.optional(TrimmedNonEmptyString),
+  nextStep: Schema.optional(TrimmedNonEmptyString),
+  lastActivityAt: Schema.optional(IsoDateTime),
+  /** The customer's open conversations, newest first. */
+  threadIds: Schema.Array(ThreadId),
+});
+export type RecordTodo = typeof RecordTodo.Type;
+
+export const RecordTodosInput = Schema.Struct({
+  day: RecordTodoDay,
+  limit: Schema.optional(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 }))),
+});
+export type RecordTodosInput = typeof RecordTodosInput.Type;
+
+export const RecordTodos = Schema.Struct({ todos: Schema.Array(RecordTodo) });
+export type RecordTodos = typeof RecordTodos.Type;
+
+/**
+ * The rep's evening routine: a scheduled task that preps tomorrow's to-do list by starting a
+ * play on each customer, so the work waits for them in the morning.
+ */
+export const PrepRoutine = Schema.Struct({
+  taskId: ScheduledTaskId,
+  enabled: Schema.Boolean,
+  timeOfDay: TrimmedNonEmptyString,
+  nextRunAt: Schema.NullOr(IsoDateTime),
+  lastRunAt: Schema.NullOr(IsoDateTime),
+  lastRunStatus: Schema.Literals(["never", "running", "succeeded", "failed"]),
+  /** The conversation each run writes its brief to, once it has run. */
+  threadId: Schema.NullOr(ThreadId),
+});
+export type PrepRoutine = typeof PrepRoutine.Type;
+
+/** Null until the rep turns the routine on for the first time. */
+export const PrepRoutineState = Schema.Struct({ routine: Schema.NullOr(PrepRoutine) });
+export type PrepRoutineState = typeof PrepRoutineState.Type;
+
+export const SetPrepRoutineInput = Schema.Struct({
+  enabled: Schema.Boolean,
+  timeOfDay: TrimmedNonEmptyString.check(Schema.isPattern(/^([01]?\d|2[0-3]):([0-5]\d)$/)),
+  /** Where the routine's conversations and plays start. */
+  projectId: ProjectId,
+});
+export type SetPrepRoutineInput = typeof SetPrepRoutineInput.Type;
+
+export class PrepRoutineError extends Schema.TaggedError<PrepRoutineError>()("PrepRoutineError", {
+  reason: Schema.Literals(["no-model", "failed"]),
+  detail: TrimmedNonEmptyString,
+}) {
   override get message(): string {
     return this.detail;
   }

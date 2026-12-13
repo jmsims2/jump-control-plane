@@ -24,6 +24,7 @@ import {
   whyNow,
   type RailEntry,
 } from "./accountsWorkspace.logic";
+import { PrepTomorrowCard } from "./PrepTomorrowCard";
 import { useAcknowledgeCustomer } from "./useCustomerSnooze";
 import { useWorkList } from "./useWorkList";
 import { ATTENTION_DOT, useAttentionLabel, useWhyNowLabel } from "./workLabels";
@@ -184,6 +185,10 @@ export function TodayPage() {
               </T>
             </p>
           )}
+
+          {environmentId !== null && failure === null ? (
+            <PrepTomorrowCard environmentId={environmentId} now={now} />
+          ) : null}
         </div>
       </div>
     </SidebarInset>

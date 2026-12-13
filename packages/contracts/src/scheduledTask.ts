@@ -43,6 +43,10 @@ const ScheduledTaskFixedTimeSchedule = Schema.Struct({
       description: "Default: every day.",
     }),
   ),
+  catchUp: Schema.optional(Schema.Boolean).annotate({
+    description:
+      "Run once when the server is back if it was off at the time. Omitted on an edit: keep the stored choice.",
+  }),
 });
 
 const ISO_WITH_OFFSET =

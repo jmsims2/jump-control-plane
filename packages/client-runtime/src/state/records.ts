@@ -15,14 +15,40 @@ export function createRecordEnvironmentAtoms<R, E>(
     // Other devices' snoozes arrive this way; reading them is a local query.
     refreshIntervalMs: 60_000,
   });
+  const todos = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:records:todos",
+    tag: WS_METHODS.recordsTodos,
+    staleTimeMs: 5 * 60_000,
+  });
   const refreshSnoozes = (
     target: { readonly environmentId: Parameters<typeof snoozes>[0]["environmentId"] },
     registry: AtomRegistry.AtomRegistry,
   ) =>
-    Effect.sync(() =>
-      registry.refresh(snoozes({ environmentId: target.environmentId, input: {} })),
-    );
+    Effect.sync(() => {
+      registry.refresh(snoozes({ environmentId: target.environmentId, input: {} }));
+      // Setting a customer aside takes them off tomorrow's list.
+      registry.refresh(todos({ environmentId: target.environmentId, input: { day: "tomorrow" } }));
+    });
+  const prepRoutine = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:records:prep-routine",
+    tag: WS_METHODS.recordsPrepRoutine,
+    staleTimeMs: 30_000,
+    // A run finishing changes its status and brief; nothing pushes that here.
+    refreshIntervalMs: 60_000,
+  });
   return {
+    /** The customers to work on a day, most pressing first, with the play for each. */
+    todos,
+    /** The evening routine that preps tomorrow's to-dos. */
+    prepRoutine,
+    setPrepRoutine: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:records:set-prep-routine",
+      tag: WS_METHODS.recordsSetPrepRoutine,
+      onSettled: (target, registry) =>
+        Effect.sync(() =>
+          registry.refresh(prepRoutine({ environmentId: target.environmentId, input: {} })),
+        ),
+    }),
     /** A linked record's live state from its CRM, reread at most once a minute. */
     detail: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:records:detail",

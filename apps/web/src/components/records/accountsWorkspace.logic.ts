@@ -427,6 +427,8 @@ export function buildRail(input: {
   readonly list: WorkList;
   readonly shells: ReadonlyArray<WorkShell>;
   readonly lastVisitedAt: (thread: WorkShell) => string | undefined;
+  /** Routine briefs, opened from Today; they join the rail only when they need the rep. */
+  readonly briefThreadIds?: ReadonlySet<string>;
 }): Rail {
   const groups: Record<RailGroup, RailEntry[]> = {
     waiting: [],
@@ -461,6 +463,7 @@ export function buildRail(input: {
   for (const thread of loose) {
     if (thread.attention !== null) groups.waiting.push({ kind: "thread", thread });
     else if (thread.working) groups.working.push({ kind: "thread", thread });
+    else if (input.briefThreadIds?.has(thread.threadId)) continue;
     else if (others++ < OTHER_LIMIT) groups.other.push({ kind: "thread", thread });
   }
   // Customers back from a snooze lead Up next, whichever section they ranked in.

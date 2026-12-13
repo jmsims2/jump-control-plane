@@ -3,7 +3,11 @@ import {
   OrchestratorMcpFailure,
   RecordEntity,
   RecordFact,
+  RecordPlayError,
+  RecordPlayId,
   RecordReadError,
+  RecordTodo,
+  RecordTodoDay,
   ThreadId,
   ThreadRecordLinkSource,
   TrimmedNonEmptyString,
@@ -16,7 +20,9 @@ import * as Toolkit from "effect/ai/Toolkit";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ThreadRecordService from "../../../orchestration-v2/ThreadRecordService.ts";
+import * as RecordPlays from "../../../record/RecordPlays.ts";
 import * as RecordService from "../../../record/RecordService.ts";
+import * as RecordTodos from "../../../record/RecordTodos.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
 const dependencies = [
@@ -25,6 +31,8 @@ const dependencies = [
   Orchestrator.OrchestratorV2,
   RecordService.RecordService,
   ThreadRecordService.ThreadRecordService,
+  RecordTodos.RecordTodos,
+  RecordPlays.RecordPlays,
 ];
 
 export const RecordTargetInput = Schema.Struct({
@@ -194,4 +202,59 @@ const ListThreadRecordsTool = Tool.make("list_thread_records", {
   .annotate(Tool.OpenWorld, false)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWithoutRecords);
 
-export const RecordsToolkit = Toolkit.make(LinkRecordTool, UnlinkRecordTool, ListThreadRecordsTool);
+const ListTodosTool = Tool.make("list_todos", {
+  description:
+    "List the customers the user should work on today or tomorrow, from the Dynamics 365 contacts and renewals they own, most pressing first. Each comes with why it's on the list, the record to work it through and a suggested play for start_play. Customers already being worked, set aside or worked in the last day are left out.",
+  parameters: Schema.Struct({
+    day: RecordTodoDay.annotate({ description: "The day to plan, in the server's time zone." }),
+    limit: Schema.optional(
+      Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 })).annotate({
+        description: "Most customers to return. Default 6.",
+      }),
+    ),
+  }),
+  success: Schema.Struct({ todos: Schema.Array(RecordTodo) }),
+  failure: RecordToolError,
+  dependencies,
+})
+  .annotate(Tool.Title, "List the user's to-dos")
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, true)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWithoutRecords);
+
+const StartPlayTool = Tool.make("start_play", {
+  description:
+    "Start a sales play on a customer in its own conversation, linked to the record, as if the user clicked it: prep (call prep), renewal (renewal plan), seats (better seats), followUp (draft a follow-up email) or logCall (log a call). The play runs in a new conversation unless intoThreadId names one of the customer's conversations. Returns the conversation's id; the play's result waits there for the user.",
+  parameters: Schema.Struct({
+    entity: RecordEntity.annotate({ description: "The record's Dynamics 365 table." }),
+    id: TrimmedNonEmptyString.annotate({
+      description: "The record's GUID, as list_todos returns it.",
+    }),
+    host: RecordTargetInput.fields.host,
+    play: RecordPlayId,
+    intoThreadId: Schema.optional(
+      ThreadId.annotate({
+        description: "One of the customer's conversations to send the play into instead.",
+      }),
+    ),
+  }),
+  success: Schema.Struct({ threadId: ThreadId, customer: Schema.String }),
+  failure: Schema.Union([...RecordToolError.members, RecordPlayError]),
+  dependencies,
+})
+  .annotate(Tool.Title, "Start a sales play")
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, false)
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWithoutRecords);
+
+export const RecordsToolkit = Toolkit.make(
+  LinkRecordTool,
+  UnlinkRecordTool,
+  ListThreadRecordsTool,
+  ListTodosTool,
+  StartPlayTool,
+);

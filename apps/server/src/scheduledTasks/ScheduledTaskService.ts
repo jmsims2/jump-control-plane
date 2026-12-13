@@ -1580,14 +1580,17 @@ export const layer = Layer.effect(
               const slot = isMissedFixedTimeRun(task.schedule, dueAt, now)
                 ? currentFixedTimeSlot(task.schedule, now)
                 : dueAt;
-              return slot === null
-                ? rescheduleMissedRun(
-                    task,
-                    now,
-                    "missed",
-                    "Missed a scheduled run because the server was not running at that time.",
-                  )
-                : runTask(task, "scheduled", undefined, slot);
+              if (slot !== null) return runTask(task, "scheduled", undefined, slot);
+              // Once, however many slots it slept through: the next run counts from now.
+              if (task.schedule.type === "fixed_time" && task.schedule.catchUp === true) {
+                return runTask(task, "scheduled", undefined, now);
+              }
+              return rescheduleMissedRun(
+                task,
+                now,
+                "missed",
+                "Missed a scheduled run because the server was not running at that time.",
+              );
             }).pipe(
               Effect.catch((cause) =>
                 Effect.logWarning("Scheduled task run failed", { taskId: task.id, cause }),
@@ -1856,7 +1859,13 @@ export const layer = Layer.effect(
             }
           : input.schedule.type === "once"
             ? { type: "once", runAt: iso(DateTime.makeUnsafe(input.schedule.runAt)) }
-            : input.schedule;
+            : input.schedule.type === "fixed_time" &&
+                input.schedule.catchUp === undefined &&
+                existingTask?.schedule.type === "fixed_time" &&
+                existingTask.schedule.catchUp !== undefined
+              ? // Settings forms don't show catch-up, so their saves keep the stored choice.
+                { ...input.schedule, catchUp: existingTask.schedule.catchUp }
+              : input.schedule;
       let webhook;
       if (input.schedule.type === "webhook") {
         const existing = existingTask === null ? null : yield* findWebhookCredentials(id);

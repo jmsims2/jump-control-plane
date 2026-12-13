@@ -53,6 +53,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.recordsStartPlay]: AuthOrchestrationOperateScope,
   [WS_METHODS.recordsSnooze]: AuthOrchestrationOperateScope,
   [WS_METHODS.recordsUnsnooze]: AuthOrchestrationOperateScope,
+  [WS_METHODS.recordsSetPrepRoutine]: AuthOrchestrationOperateScope,
   [WS_METHODS.issuesComment]: AuthSourceControlWriteScope,
   [WS_METHODS.issuesUpdate]: AuthSourceControlWriteScope,
   [WS_METHODS.issuesSetState]: AuthSourceControlWriteScope,
