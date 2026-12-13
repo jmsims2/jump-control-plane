@@ -29,6 +29,10 @@ export function useWorkList() {
   const snoozes = useEnvironmentQuery(
     environmentId === null ? null : recordEnvironment.snoozes({ environmentId, input: {} }),
   );
+  const prepRoutine = useEnvironmentQuery(
+    environmentId === null ? null : recordEnvironment.prepRoutine({ environmentId, input: {} }),
+  );
+  const briefThreadId = prepRoutine.data?.routine?.threadId ?? null;
   const lastVisitedAt = (shell: WorkShell) =>
     resolveThreadLastVisitedAt(
       shell.lastVisitedAt,
@@ -44,7 +48,12 @@ export function useWorkList() {
   return {
     environmentId,
     list,
-    rail: buildRail({ list, shells, lastVisitedAt }),
+    rail: buildRail({
+      list,
+      shells,
+      lastVisitedAt,
+      briefThreadIds: new Set(briefThreadId === null ? [] : [briefThreadId]),
+    }),
     failure: isRecordReadError(owned.failure) ? owned.failure : null,
     loading: owned.data === null && owned.failure === null,
     now,

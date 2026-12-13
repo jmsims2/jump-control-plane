@@ -310,6 +310,8 @@ import * as PullRequestService from "./pullRequest/PullRequestService.ts";
 import * as IssueService from "./issue/IssueService.ts";
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
 import * as CustomerSnoozes from "./record/CustomerSnoozes.ts";
+import * as PrepRoutine from "./record/PrepRoutine.ts";
+import * as RecordTodos from "./record/RecordTodos.ts";
 import * as RecordPlays from "./record/RecordPlays.ts";
 import * as RecordService from "./record/RecordService.ts";
 import * as IssueTrackerConnections from "./issue/IssueTrackerConnections.ts";
@@ -2086,6 +2088,8 @@ export const layerWsRpc = (
       const records = yield* RecordService.RecordService;
       const recordPlays = yield* RecordPlays.RecordPlays;
       const customerSnoozes = yield* CustomerSnoozes.CustomerSnoozes;
+      const recordTodos = yield* RecordTodos.RecordTodos;
+      const prepRoutine = yield* PrepRoutine.PrepRoutine;
       const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
       const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
       const pullRequestSync = yield* PullRequestSyncReactor.PullRequestSyncReactor;
@@ -2706,6 +2710,10 @@ export const layerWsRpc = (
           customerSnoozes.list.pipe(Effect.map((snoozes) => ({ snoozes }))),
         [WS_METHODS.recordsSnooze]: (input) => customerSnoozes.snooze(input),
         [WS_METHODS.recordsUnsnooze]: (input) => customerSnoozes.unsnooze(input),
+        [WS_METHODS.recordsTodos]: (input) =>
+          recordTodos.list(input).pipe(Effect.map((todos) => ({ todos }))),
+        [WS_METHODS.recordsPrepRoutine]: () => prepRoutine.get,
+        [WS_METHODS.recordsSetPrepRoutine]: (input) => prepRoutine.set(input),
         [WS_METHODS.issuesCreate]: (input) => issues.create(input),
         [WS_METHODS.issuesComment]: (input) => issues.comment(input),
         [WS_METHODS.issuesUpdate]: (input) => issues.update(input),
@@ -4765,6 +4773,8 @@ export const layer = Layer.unwrap(
     const records = yield* RecordService.RecordService;
     const recordPlays = yield* RecordPlays.RecordPlays;
     const customerSnoozes = yield* CustomerSnoozes.CustomerSnoozes;
+    const recordTodos = yield* RecordTodos.RecordTodos;
+    const prepRoutine = yield* PrepRoutine.PrepRoutine;
     const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
     const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
     const peerLinks = yield* PeerLinks.PeerLinks;
@@ -4882,6 +4892,8 @@ export const layer = Layer.unwrap(
                   Layer.succeed(RecordPlays.RecordPlays, recordPlays),
                 ).pipe(
                   Layer.merge(Layer.succeed(CustomerSnoozes.CustomerSnoozes, customerSnoozes)),
+                  Layer.merge(Layer.succeed(RecordTodos.RecordTodos, recordTodos)),
+                  Layer.merge(Layer.succeed(PrepRoutine.PrepRoutine, prepRoutine)),
                 ),
               ),
               Layer.provide(

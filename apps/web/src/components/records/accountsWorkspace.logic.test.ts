@@ -10,6 +10,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildRail,
+  type RailGroup,
   buildWorkList,
   openingThread,
   whyNow,
@@ -283,5 +284,19 @@ describe("buildRail", () => {
       next: ["Renewal 32"],
       other: ["Thread loose-new", "Thread loose-old"],
     });
+
+    // A routine's brief opens from Today, unless it needs the rep.
+    const briefs = buildRail({
+      list,
+      shells,
+      lastVisitedAt: (s) => s.lastVisitedAt ?? undefined,
+      briefThreadIds: new Set(["loose-old", "loose-asks"]),
+    });
+    const titles = (group: RailGroup) =>
+      briefs.groups
+        .find((entry) => entry.group === group)
+        ?.entries.map((entry) => (entry.kind === "thread" ? entry.thread.title : null));
+    expect(titles("other")).toEqual(["Thread loose-new"]);
+    expect(titles("waiting")).toContain("Thread loose-asks");
   });
 });

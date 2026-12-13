@@ -136,6 +136,8 @@ import * as ProviderSessionManager from "../src/orchestration-v2/ProviderSession
 import * as PullRequestSyncReactor from "../src/orchestration-v2/PullRequestSyncReactor.ts";
 import * as ThreadIssueService from "../src/orchestration-v2/ThreadIssueService.ts";
 import * as CustomerSnoozes from "../src/record/CustomerSnoozes.ts";
+import * as PrepRoutine from "../src/record/PrepRoutine.ts";
+import * as RecordTodos from "../src/record/RecordTodos.ts";
 import * as RecordPlays from "../src/record/RecordPlays.ts";
 import * as RecordService from "../src/record/RecordService.ts";
 import * as ThreadLaunchService from "../src/orchestration-v2/ThreadLaunchService.ts";
@@ -1375,6 +1377,8 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(RecordService.RecordService)({}),
         Layer.mock(RecordPlays.RecordPlays)({}),
         Layer.mock(CustomerSnoozes.CustomerSnoozes)({}),
+        Layer.mock(RecordTodos.RecordTodos)({}),
+        Layer.mock(PrepRoutine.PrepRoutine)({}),
         Layer.mock(IssueTrackerConnections.IssueTrackerConnections)({}),
         Layer.mock(PullRequestSyncReactor.PullRequestSyncReactor)({}),
         Layer.mock(RelayClient.RelayClient)({}),

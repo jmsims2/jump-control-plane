@@ -171,6 +171,8 @@ import * as PullRequestReviewGuideService from "./pullRequest/PullRequestReviewG
 import * as IssueService from "./issue/IssueService.ts";
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
 import * as CustomerSnoozes from "./record/CustomerSnoozes.ts";
+import * as PrepRoutine from "./record/PrepRoutine.ts";
+import * as RecordTodos from "./record/RecordTodos.ts";
 import * as RecordPlays from "./record/RecordPlays.ts";
 import * as RecordService from "./record/RecordService.ts";
 import * as IssueTrackerConnections from "./issue/IssueTrackerConnections.ts";
@@ -1673,6 +1675,8 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(RecordService.RecordService)({}),
   Layer.mock(RecordPlays.RecordPlays)({}),
   Layer.mock(CustomerSnoozes.CustomerSnoozes)({}),
+  Layer.mock(RecordTodos.RecordTodos)({}),
+  Layer.mock(PrepRoutine.PrepRoutine)({}),
   Layer.mock(IssueTrackerConnections.IssueTrackerConnections)({}),
   Layer.mock(PullRequestSyncReactor.PullRequestSyncReactor)({}),
   Layer.mock(RelayClient.RelayClient)({}),

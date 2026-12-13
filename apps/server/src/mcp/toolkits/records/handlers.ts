@@ -6,7 +6,9 @@ import * as Schema from "effect/Schema";
 
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ThreadRecordService from "../../../orchestration-v2/ThreadRecordService.ts";
+import * as RecordPlays from "../../../record/RecordPlays.ts";
 import * as RecordService from "../../../record/RecordService.ts";
+import * as RecordTodos from "../../../record/RecordTodos.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import {
@@ -24,6 +26,8 @@ const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
   const records = yield* RecordService.RecordService;
   const threadRecords = yield* ThreadRecordService.ThreadRecordService;
+  const todos = yield* RecordTodos.RecordTodos;
+  const plays = yield* RecordPlays.RecordPlays;
 
   const requireThread = Effect.fn("RecordsToolkit.requireThread")(function* (
     requested: ThreadId | undefined,
@@ -115,6 +119,33 @@ const make = Effect.gen(function* () {
           })),
         })),
       ),
+    ),
+    list_todos: McpToolAccess.reads((input) =>
+      McpInvocationContext.requireMcpCapability("records").pipe(
+        Effect.andThen(todos.list(input)),
+        Effect.map((list) => ({ todos: list })),
+      ),
+    ),
+    start_play: McpToolAccess.writesThreads(
+      (input) => [input.intoThreadId],
+      (input) =>
+        Effect.gen(function* () {
+          // New conversations start in the calling thread's project, where its routine lives.
+          const caller = yield* requireThread(undefined);
+          const key = yield* resolveKey(input);
+          const detail = yield* records.read(key);
+          const customer = detail.customer ?? detail.title;
+          const { threadId } = yield* plays.start({
+            record: { ...key, title: detail.title },
+            customer,
+            request: { type: "play", play: input.play },
+            ...(input.intoThreadId === undefined ? {} : { threadId: input.intoThreadId }),
+            projectId: caller.projectId,
+            createdBy: "agent",
+            creationSource: "mcp",
+          });
+          return { threadId, customer };
+        }),
     ),
   } satisfies McpToolAccess.Handlers<typeof RecordsToolkit.tools>;
 });

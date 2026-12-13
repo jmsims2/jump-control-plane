@@ -17,6 +17,7 @@ import {
   RecordPlayError,
   type RecordPlayRequest,
   resolveProjectProviderInstanceEnabled,
+  type RuntimeMode,
   type ServerProvider,
   type ServerSettings as ServerSettingsValue,
   type StartRecordPlayInput,
@@ -54,6 +55,13 @@ export class RecordPlays extends Context.Service<
     readonly start: (
       input: StartRecordPlay,
     ) => Effect.Effect<StartRecordPlayResult, RecordPlayError>;
+    /** The model and runtime mode a new conversation in the project starts with. */
+    readonly launchDefaults: (
+      projectId: ProjectId,
+    ) => Effect.Effect<
+      { readonly modelSelection: ModelSelection; readonly runtimeMode: RuntimeMode },
+      RecordPlayError
+    >;
   }
 >()("t3/record/RecordPlays") {}
 
@@ -131,6 +139,41 @@ const make = Effect.gen(function* () {
 
   const uuid = random.uuidV4().pipe(Effect.orDie);
 
+  const launchDefaults: RecordPlays["Service"]["launchDefaults"] = Effect.fn(
+    "RecordPlays.launchDefaults",
+  )(function* (projectId) {
+    const project = yield* projects.getById(projectId).pipe(
+      Effect.mapError(failed),
+      Effect.flatMap(
+        Option.match({
+          onNone: () =>
+            Effect.fail(new RecordPlayError({ reason: "not-found", detail: "No such project." })),
+          onSome: Effect.succeed,
+        }),
+      ),
+    );
+    const settings = yield* serverSettings.getSettings.pipe(Effect.mapError(failed));
+    const projectSettings = resolveProjectSettings(settings, project.id, project).settings;
+    const providers = yield* registry.getProviders;
+    const modelSelection =
+      resolveNewThreadModelSelection({
+        defaultSelection:
+          projectSettings.defaultModelSelection ??
+          firstUsableModel(providers, settings, project.id),
+        fallbackSelection: projectSettings.fallbackModelSelection,
+        providers,
+        settings,
+        projectId: project.id,
+        now: DateTime.toEpochMillis(yield* DateTime.now),
+      }).selection ?? null;
+    if (modelSelection === null)
+      return yield* new RecordPlayError({
+        reason: "no-model",
+        detail: "Set up a provider to start a conversation.",
+      });
+    return { modelSelection, runtimeMode: projectSettings.defaultRuntimeMode };
+  });
+
   const start: RecordPlays["Service"]["start"] = Effect.fn("RecordPlays.start")(function* (input) {
     const { record, customer, request } = input;
     const contextId = toKindScopedComposerContextId("crm-record", `${record.host}/${record.id}`);
@@ -175,44 +218,15 @@ const make = Effect.gen(function* () {
       return { threadId: input.threadId };
     }
 
-    const project = yield* projects.getById(input.projectId).pipe(
-      Effect.mapError(failed),
-      Effect.flatMap(
-        Option.match({
-          onNone: () =>
-            Effect.fail(new RecordPlayError({ reason: "not-found", detail: "No such project." })),
-          onSome: Effect.succeed,
-        }),
-      ),
-    );
-    const settings = yield* serverSettings.getSettings.pipe(Effect.mapError(failed));
-    const projectSettings = resolveProjectSettings(settings, project.id, project).settings;
-    const providers = yield* registry.getProviders;
-    const modelSelection =
-      resolveNewThreadModelSelection({
-        defaultSelection:
-          projectSettings.defaultModelSelection ??
-          firstUsableModel(providers, settings, project.id),
-        fallbackSelection: projectSettings.fallbackModelSelection,
-        providers,
-        settings,
-        projectId: project.id,
-        now: DateTime.toEpochMillis(yield* DateTime.now),
-      }).selection ?? null;
-    if (modelSelection === null)
-      return yield* new RecordPlayError({
-        reason: "no-model",
-        detail: "Set up a provider to start a conversation.",
-      });
-
+    const { modelSelection, runtimeMode } = yield* launchDefaults(input.projectId);
     const launched = yield* launches
       .launch({
         commandId,
-        projectId: project.id,
+        projectId: input.projectId,
         title: titleOf(request, customer),
         titleRenamed: true,
         modelSelection,
-        runtimeMode: projectSettings.defaultRuntimeMode,
+        runtimeMode,
         interactionMode: "default",
         workspaceStrategy: { type: "root" },
         initialMessage: { messageId, text, attachments: [], context },
@@ -228,7 +242,7 @@ const make = Effect.gen(function* () {
     return { threadId };
   });
 
-  return RecordPlays.of({ start });
+  return RecordPlays.of({ start, launchDefaults });
 });
 
 export const layer = Layer.effect(RecordPlays, make);

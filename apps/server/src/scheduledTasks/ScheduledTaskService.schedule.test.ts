@@ -391,6 +391,85 @@ it.effect("a fixed-time slot missed while the server was off shows on the task",
   }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
 );
 
+it.effect("a catch-up task runs once when the server is back after missed slots", () =>
+  Effect.gen(function* () {
+    const at = (hour: number, minute = 0, day = 1) =>
+      DateTime.makeZonedUnsafe(
+        { year: 2026, month: 7, day, hour, minute, second: 0, millisecond: 0 },
+        { timeZone: DateTime.zoneMakeLocal(), adjustForTimeZone: true },
+      );
+    yield* TestClock.setTime(DateTime.toEpochMillis(at(8)));
+    const launches = yield* Ref.make(0);
+    const layerDependencies = Layer.mergeAll(
+      NodeCrypto.layer,
+      Scheduler.layer,
+      ManagedPolicy.layerTest(),
+      Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+        launch: () =>
+          Ref.update(launches, (count) => count + 1).pipe(
+            Effect.as({ threadId: "thread-catch-up", resumed: false } as never),
+          ),
+      }),
+      Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
+        namedProjectsRoot: "/projects",
+        isScratchProject: () => Effect.succeed(false),
+      }),
+      Layer.mock(ThreadManagementService.ThreadManagementService)({}),
+      Layer.mock(SecretRequests.SecretRequests)({}),
+    );
+    const withServer = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      effect.pipe(
+        Effect.provide(ScheduledTaskService.layer.pipe(Layer.provide(layerDependencies))),
+      );
+    const input = {
+      title: "Prep tomorrow",
+      prompt: "Prep my customers for tomorrow.",
+      enabled: true,
+      projectId: "project-catch-up",
+      workspaceStrategy: { type: "root" },
+      modelSelection: { instanceId: "codex", model: "gpt-5.4" },
+      runtimeMode: "full-access",
+      interactionMode: "default",
+    } as const;
+
+    yield* withServer(
+      Effect.gen(function* () {
+        const service = yield* ScheduledTaskService.ScheduledTaskService;
+        const { task } = yield* service.upsert(
+          yield* decodeUpsertInput({
+            ...input,
+            schedule: { type: "fixed_time", timeOfDay: "09:00", catchUp: true },
+          }),
+        );
+        // A Settings form that doesn't know catch-up saves without it; the choice stays.
+        const { task: edited } = yield* service.upsert(
+          yield* decodeUpsertInput({
+            ...input,
+            id: task.id,
+            title: "Prep tomorrow's list",
+            schedule: { type: "fixed_time", timeOfDay: "09:00" },
+          }),
+        );
+        expect(edited.schedule).toMatchObject({ catchUp: true });
+      }),
+    );
+
+    // Off across two 09:00 slots, back the next afternoon: one run, then the next slot.
+    yield* TestClock.setTime(DateTime.toEpochMillis(at(15, 0, 2)));
+    const [listed] = yield* withServer(
+      Effect.gen(function* () {
+        const service = yield* ScheduledTaskService.ScheduledTaskService;
+        yield* TestClock.adjust("6 seconds");
+        yield* TestClock.adjust("6 seconds");
+        return (yield* service.list()).tasks;
+      }),
+    );
+
+    expect(yield* Ref.get(launches)).toBe(1);
+    expect(listed?.nextRunAt).toBe(DateTime.formatIso(DateTime.toUtc(at(9, 0, 3))));
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
 it.effect(
   "holds a fresh-session occurrence while the previous one awaits its background work",
   () =>

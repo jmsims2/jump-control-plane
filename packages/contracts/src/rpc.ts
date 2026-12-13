@@ -248,9 +248,14 @@ import {
   CustomerSnoozeError,
   CustomerSnoozes,
   OwnedRecords,
+  PrepRoutineError,
+  PrepRoutineState,
   RecordDetail,
   RecordPlayError,
   RecordReadError,
+  RecordTodos,
+  RecordTodosInput,
+  SetPrepRoutineInput,
   StartRecordPlayInput,
   SnoozeCustomerInput,
   StartRecordPlayResult,
@@ -774,6 +779,9 @@ export const WS_METHODS = {
   recordsSnoozes: "records.snoozes",
   recordsSnooze: "records.snooze",
   recordsUnsnooze: "records.unsnooze",
+  recordsTodos: "records.todos",
+  recordsPrepRoutine: "records.prepRoutine",
+  recordsSetPrepRoutine: "records.setPrepRoutine",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1649,6 +1657,26 @@ const WsRecordsUnsnoozeRpc = Rpc.make(WS_METHODS.recordsUnsnooze, {
   payload: UnsnoozeCustomerInput,
   success: Schema.Void,
   error: CustomerSnoozeError,
+});
+
+/** The customers to work on a day, most pressing first, with the play to start on each. */
+const WsRecordsTodosRpc = Rpc.make(WS_METHODS.recordsTodos, {
+  payload: RecordTodosInput,
+  success: RecordTodos,
+  error: RecordReadError,
+});
+
+const WsRecordsPrepRoutineRpc = Rpc.make(WS_METHODS.recordsPrepRoutine, {
+  payload: Schema.Struct({}),
+  success: PrepRoutineState,
+  error: PrepRoutineError,
+});
+
+/** Turns the evening prep routine on or off, or moves its time. */
+const WsRecordsSetPrepRoutineRpc = Rpc.make(WS_METHODS.recordsSetPrepRoutine, {
+  payload: SetPrepRoutineInput,
+  success: PrepRoutineState,
+  error: PrepRoutineError,
 });
 
 const WsIssuesLinkedThreadsRpc = Rpc.make(WS_METHODS.issuesLinkedThreads, {
@@ -2768,6 +2796,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsRecordsSnoozesRpc,
   WsRecordsSnoozeRpc,
   WsRecordsUnsnoozeRpc,
+  WsRecordsTodosRpc,
+  WsRecordsPrepRoutineRpc,
+  WsRecordsSetPrepRoutineRpc,
   WsIssuesCreateRpc,
   WsIssuesCommentRpc,
   WsIssuesUpdateRpc,

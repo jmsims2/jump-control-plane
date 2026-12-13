@@ -33,9 +33,8 @@ A season-ticket account executive's day starts from their book of business: rene
 - **Facts without a conversation.** Facts appear only once an agent has worked the customer. Showing them up front means reading Jump by the contact's email when the rail loads.
 - **An eval for `facts`.** The MCP tool-use eval does not cover the records tools or third-party connectors yet.
 - **Approvals on plays.** Plays run in the project's default runtime mode, which is full access, so approval cards rarely appear.
-- **An MCP tool for plays,** so agents and scheduled tasks can start one. The server service is ready for it.
 - **Mobile and the Nitro client:** Today and "Waiting on you" first, then snoozing.
 - **Snooze for agents:** an MCP tool, so an agent can snooze a customer until after a call it scheduled. The server service is ready for it.
 - **Live snooze sync between devices.** Other devices pick up a snooze within a minute, not instantly.
-- **A scheduled morning brief** that writes the day's plan from the same worklist.
+- **Routines:** see [season-ticket-routines.md](season-ticket-routines.md).
 - **Plays for other roles:** premium and suite sellers (deals, packages, suite inventory once Jump models it) and group sales (one game, group offers).
